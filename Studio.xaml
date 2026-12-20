@@ -111,7 +111,7 @@
 </DockPanel></DockPanel><DockPanel x:Name="browse">
 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,18">
 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-<Button x:Name="blank" Background="#FBE5D9" Content="＋  Start blank" Margin="0,0,10,0"/><Button x:Name="browseOpen" Background="White" Content="Open saved project" Margin="0,0,10,0"/>
+<Button x:Name="community" Content="Community projects" Margin="0,0,10,0"/><Button x:Name="blank" Background="#FBE5D9" Content="＋  Start blank" Margin="0,0,10,0"/><Button x:Name="browseOpen" Background="White" Content="Open saved project" Margin="0,0,10,0"/>
 <Button x:Name="resume" Background="#20594D" Foreground="White" Content="Go to studio   →"/>
 </StackPanel>
 <StackPanel Orientation="Horizontal"><TextBlock Text="✿" Foreground="#C85F44" FontSize="29"/><TextBlock Text="OpenCut" FontFamily="Georgia" FontSize="29" Margin="9,0,20,0"/><TextBlock Text="PROJECT LIBRARY" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel>

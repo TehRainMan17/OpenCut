@@ -46,6 +46,7 @@ partial class Studio:Window {
     public record TypefaceChoice(FontFamily Family,string Name);
     Studio(){
         InitializeComponent();
+        community.Click+=(_,_)=>ShowCommunity();
         var custom=Fonts.GetFontFamilies(new Uri(folder+Path.DirectorySeparatorChar)).ToList();
         fonts.ItemsSource=custom.Concat(Fonts.SystemFontFamilies.OrderBy(f=>f.Source)).Select(f=>new TypefaceChoice(f,f.FamilyNames.Values.FirstOrDefault()??f.Source)).ToList();
         projects.ItemsSource=recipes.Select(r=>r.title);
@@ -249,9 +250,3 @@ partial class Studio:Window {
         }catch(Exception e){Console.Error.WriteLine(e);return 1;}
     }
 }
-
-
-
-
-
-

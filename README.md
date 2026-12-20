@@ -22,3 +22,9 @@ Close the app before rebuilding. The script overwrites the same self-contained W
 
 See [Start here](Start%20here.txt) for usage and [Artwork import](Artwork-import.md) for catalog provenance. Assets include their own notices. The checked-in catalog is sufficient for a normal build. Local artwork, projects, autosaves, build output, source downloads and generated previews are excluded from the repository.
 
+
+## Community projects
+
+Open **Library → Community projects** to sign in or register with an invitation at https://opencut.realtimeray.com. No setup is required. The editor works offline without an account. For a private installation, set OPENCUT_COMMUNITY_URL to a trusted HTTPS origin and restart OpenCut.
+
+Start with a standard lettering or built-in icon design. Return to the library, open Community projects, enter a title and submit for review. Other members can open editable copies after approval. Save the current canvas before opening another project. Photos, imported vectors, extra layers, custom placements and kits stay local. Recovery email and approval notices require email support on the server. Verify an address before you need a password reset.
