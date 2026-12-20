@@ -4,6 +4,8 @@ using System.Net;
 using System.Net.Http;
 using System.Text.Json;
 using System.Windows.Controls;
+using System.Windows;
+using System.Windows.Threading;
 
 partial class Studio {
     void TestCommunity(){
@@ -31,12 +33,45 @@ partial class Studio {
     void TestCommunityService(){
         var host=new Uri("http://127.0.0.1:19284/");
         T Call<T>(string path,object body)=>CommunityRequest<T>(host,path,body).GetAwaiter().GetResult();
+        System.Threading.SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher));
+        var dialog=CommunityWindow(host);
+        var frame=(DockPanel)dialog.Content;
+        var status=(TextBlock)frame.Children[0];
+        var form=(StackPanel)((ScrollViewer)frame.Children[1]).Content;
+        void Click(string label){
+            var button=form.Children.OfType<Button>().Single(b=>Equals(b.Content,label));
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            var end=DateTime.UtcNow.AddSeconds(10);
+            while(!form.IsEnabled && DateTime.UtcNow<end){
+                Dispatcher.Invoke(DispatcherPriority.Background,new Action(()=>{}));
+                System.Threading.Thread.Sleep(5);
+            }
+            if(!form.IsEnabled)throw new Exception("Form timed out");
+        }
+        Click("Create a free account");
+        var fields=form.Children.OfType<TextBox>().ToArray();
+        var secrets=form.Children.OfType<PasswordBox>().ToArray();
+        Click("Create account");
+        if(!status.Text.Contains("3–24")||form.Children.OfType<TextBlock>().Count(t=>t.Visibility==Visibility.Visible&&t.FontWeight==FontWeights.SemiBold)<4)
+            throw new Exception("Missing inline errors");
         var credentials=new{name="desktop_test",password=Guid.NewGuid().ToString("N"),invite=""};
-        const string email="desktop@example.com";
-        Call<object>("signup-code",new{email});
+        fields[0].Text="Desktop_Test";
+        fields[1].Text="DESKTOP@example.com";
+        secrets[0].Password="short";
+        Click("Create account");
+        if(!status.Text.Contains("15–128"))throw new Exception("Missing password feedback");
+        secrets[0].Password=credentials.password;
+        Click("Send signup code");
+        if(!status.Text.Contains("inbox"))throw new Exception(status.Text);
         Console.WriteLine("Waiting for signup code");
         var code=Console.ReadLine()!.Trim();
-        session=Call<Login>("signup",new{credentials.name,credentials.password,email,code,notify=false}).token;
+        secrets[1].Password=new string('x',43);
+        Click("Create account");
+        if(!status.Text.Contains("expired"))throw new Exception("Expected rejection. "+status.Text);
+        secrets[1].Password=code.Insert(15," ");
+        Click("Create account");
+        if(!status.Text.StartsWith("Account created.")||session==null)throw new Exception(status.Text);
+        Console.WriteLine("Signup form validation and account creation passed");
         projects.SelectedIndex=0;Preset();
         var design=Shareable(Current());
         Call<object>("publish",new{title="Desktop sample",design});

@@ -48,6 +48,7 @@ partial class Studio {
         response.EnsureSuccessStatusCode();
         return JsonSerializer.Deserialize<T>(await response.Content.ReadAsStringAsync().ConfigureAwait(false),wire)!;
     }
+    static string CleanCode(string value)=>Regex.Replace(value,@"[\s\u200B\uFEFF]","");
     void ShowCommunity(){
         var address=communityAddress;
         if(!Uri.TryCreate(address,UriKind.Absolute,out var host)||host.Scheme!="https"||
@@ -55,16 +56,27 @@ partial class Studio {
             MessageBox.Show(this,"Set OPENCUT_COMMUNITY_URL to your trusted server’s HTTPS origin and restart OpenCut.","Community projects");
             return;
         }
+        CommunityWindow(host).ShowDialog();
+    }
+    Window CommunityWindow(Uri host){
         var panel=new StackPanel{Margin=new Thickness(24),Resources=Resources};
-        var dialog=new Window{Owner=this,Title="Community projects",Width=620,Height=720,MinWidth=460,MinHeight=480,Background=Background,Foreground=Foreground,FontFamily=FontFamily,FontSize=14,
-            WindowStartupLocation=WindowStartupLocation.CenterOwner,Content=new ScrollViewer{Content=panel}};
+        var frame=new DockPanel();
+        var dialog=new Window{Owner=IsLoaded?this:null,Icon=Icon,Title="Community projects",Width=620,Height=720,MinWidth=460,MinHeight=480,Background=Background,Foreground=Foreground,FontFamily=FontFamily,FontSize=14,
+            WindowStartupLocation=WindowStartupLocation.CenterOwner,Content=frame};
         TextBlock Note(string text){
             var t=new TextBlock{Text=text,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,4)};
             panel.Children.Add(t);return t;
         }
         var heading=Note("Community projects");heading.FontFamily=new System.Windows.Media.FontFamily("Georgia");heading.FontSize=28;
         Note(host.Authority);
-        var status=Note("");
+        var errorInk=Paint("#A12F20");
+        Control? focusAfter=null;
+        var status=new TextBlock{TextWrapping=TextWrapping.Wrap,FontWeight=FontWeights.SemiBold,Padding=new Thickness(24,10,24,10),Background=Paint("#FFFFFF")};
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(status,System.Windows.Automation.AutomationLiveSetting.Assertive);
+        DockPanel.SetDock(status,Dock.Bottom);
+        frame.Children.Add(status);
+        var scroller=new ScrollViewer{Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+        frame.Children.Add(scroller);
         dialog.Closing+=(_,e)=>e.Cancel=!panel.IsEnabled && dialog.DialogResult!=true;
         Task<T> Send<T>(string path,object data)=>CommunityRequest<T>(host,path,data);
         void ActionButton(string label,Func<Task> run,bool primary=false){
@@ -74,72 +86,151 @@ partial class Studio {
             button.Click+=async (_,_)=>await Run(run);
         }
         async Task Run(Func<Task> run){
-                panel.IsEnabled=false;status.Text="Connecting…";
+                focusAfter=null;status.Foreground=Foreground;panel.IsEnabled=false;status.Text="Connecting…";
                 try{await run();}
                 catch(HttpRequestException ex){
-                    status.Text=(int?)ex.StatusCode switch{
+                    status.Foreground=errorInk;status.Text=(int?)ex.StatusCode switch{
                         401=>"Sign in again or check your credentials.",403=>"Check your password or request a fresh email code.",503=>"Email is unavailable. Please try again later.",
                         409=>"Username or email already registered.",429=>"Request limit reached. Please wait and try again.",
                         400=>"Check your entries and design limits.",_=>"Could not reach the community server securely."};
                     if((int?)ex.StatusCode==401 && session!=null){session=null;SignIn();}
                 }
-                catch(Exception){status.Text="Could not complete this action. Check the server and project format.";}
-                finally{panel.IsEnabled=true;status.BringIntoView();}
+                catch(TaskCanceledException){status.Foreground=errorInk;status.Text="The server timed out. If you just registered, try signing in.";}
+                catch(Exception){status.Foreground=errorInk;status.Text="Could not complete this action. Check the server and project format.";}
+                finally{
+                    panel.IsEnabled=true;
+                    if(focusAfter is Control field){
+                        field.Focus();
+                        field.BringIntoView(new Rect(0,-32,field.ActualWidth,field.ActualHeight+100));
+                    }
+                }
         }
-        void Reset(){while(panel.Children.Count>3)panel.Children.RemoveAt(3);}
+        void Reset(){while(panel.Children.Count>2)panel.Children.RemoveAt(2);scroller.ScrollToTop();}
         void SignIn(string mode="login",string username=""){
             Reset();
             bool create=mode=="register",recover=mode=="recover";
-            Note(create?"Create an account":recover?"Reset your password":"Sign in to browse and share").FontSize=19;
-            Note("Username • 3–24 lowercase letters, digits or underscores");
-            var name=new TextBox{MaxLength=24,Text=username};panel.Children.Add(name);
-            var email=new TextBox{MaxLength=254};
-            var notify=new CheckBox{Content="Email me when a project is approved",Margin=new Thickness(0,12,0,8)};
-            if(create){
-                Note("Private email for verification and account recovery");
-                panel.Children.Add(email);
-                ActionButton("Send signup code",async ()=>{
-                    if(!email.Text.Contains('@')){status.Text="Enter your email address.";return;}
-                    try{await Send<object>("signup-code",new{email=email.Text.Trim()});}
-                    catch(HttpRequestException e)when((int?)e.StatusCode==400){
-                        status.Text="Check the spelling of your email address.";return;
+            Note(create?"Create a free account":recover?"Reset your password":"Sign in to browse and share").FontSize=19;
+            var errors=new System.Collections.Generic.Dictionary<Control,TextBlock>();
+            void Field(string label,Control input){
+                Note(label);
+                panel.Children.Add(input);
+                var hint=Note("");
+                hint.Foreground=Paint("#A12F20");hint.FontWeight=FontWeights.SemiBold;
+                hint.Visibility=Visibility.Collapsed;
+                errors.Add(input,hint);
+                System.Windows.Automation.AutomationProperties.SetName(input,label);
+                void Clear(){
+                    hint.Visibility=Visibility.Collapsed;
+                    input.ClearValue(Control.BorderBrushProperty);
+                    input.ClearValue(Control.BorderThicknessProperty);
+                    System.Windows.Automation.AutomationProperties.SetHelpText(input,"");
+                    if(errors.Values.All(t=>t.Visibility==Visibility.Collapsed)&&status.Foreground==errorInk){
+                        status.Text="";status.Foreground=Foreground;
                     }
-                    status.Text="Check your inbox and spam folder. Codes expire in 15 minutes. Already registered? Sign in instead.";
+                }
+                if(input is TextBox box)box.TextChanged+=(_,_)=>Clear();
+                if(input is PasswordBox secret)secret.PasswordChanged+=(_,_)=>Clear();
+            }
+            void Invalid(Control input,string message){
+                var hint=errors[input];
+                hint.Text=message;hint.Visibility=Visibility.Visible;
+                input.BorderBrush=errorInk;input.BorderThickness=new Thickness(2);
+                System.Windows.Automation.AutomationProperties.SetHelpText(input,message);
+                if(focusAfter==null){
+                    focusAfter=input;
+                    status.Text=message;
+                    status.Foreground=errorInk;
+                }
+            }
+            var name=new TextBox{Text=username,CharacterCasing=CharacterCasing.Lower};
+            Field("Username • 3–24 letters, digits or underscores (saved lowercase)",name);
+            var email=new TextBox();
+            var notify=new CheckBox{Content="Email me when a project is approved",Margin=new Thickness(0,12,0,8)};
+            var password=new PasswordBox{Padding=new Thickness(9,7,9,7)};
+            var code=new PasswordBox{Padding=new Thickness(9,7,9,7)};
+            string? sentTo=null;
+            string Address()=>email.Text.Trim().ToLowerInvariant();
+            string User()=>name.Text.Trim().ToLowerInvariant();
+            void CheckName(){
+                if(!Regex.IsMatch(User(),@"\A[a-z0-9_]{3,24}\z"))
+                    Invalid(name,"Use 3–24 letters (a–z), numbers or underscores. No spaces or email addresses.");
+            }
+            void CheckEmail(){
+                var address=Address();
+                if(address.Length>254||address.Contains("..")||address.StartsWith('.')||address.Contains(".@")||
+                   !Regex.IsMatch(address,@"\A[a-z0-9._+\-]{1,64}@[a-z0-9.\-]+\.[a-z]{2,63}\z"))
+                    Invalid(email,"Enter a valid email address, such as name@example.com.");
+            }
+            if(create){
+                Field("Private email for verification and account recovery",email);
+                ActionButton("Send signup code",async ()=>{
+                    CheckEmail();
+                    if(focusAfter!=null)return;
+                    try{await Send<object>("signup-code",new{email=Address()});}
+                    catch(HttpRequestException e)when((int?)e.StatusCode==400){
+                        Invalid(email,"Check the spelling of your email address.");return;
+                    }
+                    sentTo=Address();
+                    status.Text="Check your inbox and spam folder. Use the latest code within 15 minutes. Already registered? Sign in instead.";
                 });
             }
             if(recover){
                 ActionButton("Send a code to my verified email",async ()=>{
-                    await Send<object>("recover",new{name=name.Text.Trim()});
+                    CheckName();
+                    if(focusAfter!=null)return;
+                    await Send<object>("recover",new{name=User()});
                     status.Text="If enrolled, check your email. Enter the code and a new password below.";
                 });
             }
-            Note((recover?"New password":"Password")+" • 15–128 characters");
-            var password=new PasswordBox{Padding=new Thickness(9,7,9,7),MaxLength=128};panel.Children.Add(password);
-            var code=new PasswordBox{Padding=new Thickness(9,7,9,7),MaxLength=128};
+            Field((recover?"New password":"Password")+" • 15–128 characters",password);
             if(create||recover){
-                Note(create?"Paste the signup code from your email":"Password reset code");
-                panel.Children.Add(code);
+                Field(create?"Signup code • paste all 43 characters":"Password reset code",code);
                 if(create)panel.Children.Add(notify);
             }
             ActionButton(create?"Create account":recover?"Reset password":"Sign in",async ()=>{
-                var user=name.Text.Trim();
-                if(!Regex.IsMatch(user,@"\A[a-z0-9_]{3,24}\z")||password.Password.Length<15||
-                   ((create||recover)&&string.IsNullOrWhiteSpace(code.Password))){
-                    status.Text="Check the username, password length and any required code.";return;
+                CheckName();
+                var user=User();
+                if(create){
+                    CheckEmail();
+                    if(sentTo!=null&&sentTo!=Address())
+                        Invalid(email,"Use the address that received this code or request a code for the new address.");
                 }
-                if(recover){
-                    await Send<object>("reset",new{name=user,password=password.Password,code=code.Password.Trim()});
-                    SignIn("login",user);status.Text="Password changed. Sign in with your new password.";return;
+                if(password.Password.Length is <15 or >128)
+                    Invalid(password,"Your password must be 15–128 characters long.");
+                var cleanCode=CleanCode(code.Password);
+                if((create||recover)&&!Regex.IsMatch(cleanCode,@"\A[A-Za-z0-9_-]{43}\z"))
+                    Invalid(code,"Paste the full 43-character code from your email, without the surrounding text.");
+                if(focusAfter!=null)return;
+                try{
+                    if(recover){
+                        await Send<object>("reset",new{name=user,password=password.Password,code=cleanCode});
+                        SignIn("login",user);status.Text="Password changed. Sign in with your new password.";return;
+                    }
+                    var login=create
+                        ?await Send<Login>("signup",new{name=user,password=password.Password,email=Address(),code=cleanCode,notify=notify.IsChecked==true})
+                        :await Send<Login>("login",new{name=user,password=password.Password,invite=""});
+                    session=login.token;
+                }catch(HttpRequestException e)when((int?)e.StatusCode==403&&(create||recover)){
+                    Invalid(code,"The code did not match or has expired. Use the newest code for this account within 15 minutes.");return;
+                }catch(HttpRequestException e)when((int?)e.StatusCode==409&&create){
+                    Invalid(name,"This username or email is already registered. Try a different username or sign in.");return;
+                }catch(HttpRequestException e)when((int?)e.StatusCode==401){
+                    Invalid(password,"The username and password did not match. Check both or reset your password.");return;
+                }catch(HttpRequestException e)when((int?)e.StatusCode==400){
+                    status.Foreground=errorInk;
+                    status.Text="The server rejected the form. Check your entries and try again.";return;
                 }
-                var login=create
-                    ?await Send<Login>("signup",new{name=user,password=password.Password,email=email.Text.Trim(),code=code.Password.Trim(),notify=notify.IsChecked==true})
-                    :await Send<Login>("login",new{name=user,password=password.Password,invite=""});
-                session=login.token;
                 password.Clear();code.Clear();
-                await Browse();
+                try{
+                    await Browse();
+                    if(create)status.Text="Account created. "+status.Text;
+                }catch(Exception)when(create){
+                    status.Foreground=errorInk;
+                    status.Text="Account created. Projects could not load. Try Latest projects or sign in again.";
+                }
             },true);
             void Link(string label,string target)=>ActionButton(label,()=>{
-                SignIn(target,name.Text.Trim());status.Text="";return Task.CompletedTask;
+                SignIn(target,User());status.Text="";return Task.CompletedTask;
             });
             if(create||recover)Link("Back to sign in","login");
             else{
@@ -235,6 +326,6 @@ partial class Studio {
         }
         if(session==null)SignIn();
         else dialog.Loaded+=async (_,_)=>await Run(Browse);
-        dialog.ShowDialog();
+        return dialog;
     }
 }
