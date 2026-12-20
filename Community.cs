@@ -49,41 +49,45 @@ partial class Studio {
         return JsonSerializer.Deserialize<T>(await response.Content.ReadAsStringAsync().ConfigureAwait(false),wire)!;
     }
     static string CleanCode(string value)=>Regex.Replace(value,@"[\s\u200B\uFEFF]","");
+    Action? requestShare,refreshShare;
     void ShowCommunity(){
         var address=communityAddress;
         if(!Uri.TryCreate(address,UriKind.Absolute,out var host)||host.Scheme!="https"||
            host.UserInfo!=""||host.PathAndQuery!="/"||host.Fragment!=""){
-            MessageBox.Show(this,"Set OPENCUT_COMMUNITY_URL to your trusted server’s HTTPS origin and restart OpenCut.","Community projects");
+            communityHost.Content=new TextBlock{Text="Set OPENCUT_COMMUNITY_URL to your trusted HTTPS server and restart OpenCut."};
             return;
         }
-        CommunityWindow(host).ShowDialog();
+        communityHost.Content=CommunityPage(host);
     }
-    Window CommunityWindow(Uri host){
-        var panel=new StackPanel{Margin=new Thickness(24),Resources=Resources};
+    DockPanel CommunityPage(Uri host){
+        var panel=new StackPanel{Margin=new Thickness(10,0,10,12),MaxWidth=540};
         var frame=new DockPanel();
-        var dialog=new Window{Owner=IsLoaded?this:null,Icon=Icon,Title="Community projects",Width=620,Height=720,MinWidth=460,MinHeight=480,Background=Background,Foreground=Foreground,FontFamily=FontFamily,FontSize=14,
-            WindowStartupLocation=WindowStartupLocation.CenterOwner,Content=frame};
+        bool sharing=false,shareQueued=false;
         TextBlock Note(string text){
             var t=new TextBlock{Text=text,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,8,0,4)};
             panel.Children.Add(t);return t;
         }
         var heading=Note("Community projects");heading.FontFamily=new System.Windows.Media.FontFamily("Georgia");heading.FontSize=28;
-        Note(host.Authority);
+        var subtitle=Note(host.Authority);
         var errorInk=Paint("#A12F20");
         Control? focusAfter=null;
         var status=new TextBlock{TextWrapping=TextWrapping.Wrap,FontWeight=FontWeights.SemiBold,Padding=new Thickness(24,10,24,10),Background=Paint("#FFFFFF")};
         System.Windows.Automation.AutomationProperties.SetLiveSetting(status,System.Windows.Automation.AutomationLiveSetting.Assertive);
+
+        var statusStyle=new Style(typeof(TextBlock));
+        var emptyStatus=new Trigger{Property=TextBlock.TextProperty,Value=""};
+        emptyStatus.Setters.Add(new Setter(UIElement.VisibilityProperty,Visibility.Collapsed)); statusStyle.Triggers.Add(emptyStatus);status.Style=statusStyle;
         DockPanel.SetDock(status,Dock.Bottom);
         frame.Children.Add(status);
         var scroller=new ScrollViewer{Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
         frame.Children.Add(scroller);
-        dialog.Closing+=(_,e)=>e.Cancel=!panel.IsEnabled && dialog.DialogResult!=true;
         Task<T> Send<T>(string path,object data)=>CommunityRequest<T>(host,path,data);
-        void ActionButton(string label,Func<Task> run,bool primary=false){
+        Button ActionButton(string label,Func<Task> run,bool primary=false,Panel? parent=null){
             var button=new Button{Content=label,Margin=new Thickness(0,6,0,0),Padding=new Thickness(8)};
             if(primary){button.Background=Paint("#20594D");button.Foreground=System.Windows.Media.Brushes.White;}
-            panel.Children.Add(button);
+            (parent??panel).Children.Add(button);
             button.Click+=async (_,_)=>await Run(run);
+            return button;
         }
         async Task Run(Func<Task> run){
                 focusAfter=null;status.Foreground=Foreground;panel.IsEnabled=false;status.Text="Connecting…";
@@ -99,15 +103,17 @@ partial class Studio {
                 catch(Exception){status.Foreground=errorInk;status.Text="Could not complete this action. Check the server and project format.";}
                 finally{
                     panel.IsEnabled=true;
+                    if(shareQueued){shareQueued=false;requestShare?.Invoke();}
                     if(focusAfter is Control field){
                         field.Focus();
                         field.BringIntoView(new Rect(0,-32,field.ActualWidth,field.ActualHeight+100));
                     }
                 }
         }
-        void Reset(){while(panel.Children.Count>2)panel.Children.RemoveAt(2);scroller.ScrollToTop();}
+        void Reset(){refreshShare=null;heading.Visibility=subtitle.Visibility=Visibility.Visible;panel.MaxWidth=540;heading.Text="Community projects";subtitle.Text=host.Authority;while(panel.Children.Count>2)panel.Children.RemoveAt(2);scroller.ScrollToTop();}
         void SignIn(string mode="login",string username=""){
             Reset();
+            if(sharing)subtitle.Text="Sign in to submit your current design. Your canvas stays open.";
             bool create=mode=="register",recover=mode=="recover";
             Note(create?"Create a free account":recover?"Reset your password":"Sign in to browse and share").FontSize=19;
             var errors=new System.Collections.Generic.Dictionary<Control,TextBlock>();
@@ -225,6 +231,7 @@ partial class Studio {
                 }
                 password.Clear();code.Clear();
                 try{
+                    if(sharing){Share();return;}
                     await Browse();
                     if(create)status.Text="Account created. "+status.Text;
                 }catch(Exception)when(create){
@@ -241,48 +248,108 @@ partial class Studio {
                 Link("Forgot password?","recover");
             }
         }
+        FrameworkElement Preview(Design design,double height){
+            var font=fonts.Items.Cast<TypefaceChoice>().FirstOrDefault(f=>f.Name==design.Font);
+            var geometry=Compose(design,Artwork(design.Icon),(font??(TypefaceChoice)fonts.Items[0]).Family,out _);
+            if(geometry==null)throw new FormatException();
+            return new Border{Background=Paint("#F3F6EF"),CornerRadius=new CornerRadius(12),Padding=new Thickness(18),
+                Height=height,ToolTip=font==null?"Preview uses a replacement font":design.Font,
+                Child=new System.Windows.Shapes.Path{Data=geometry,Fill=Paint(design.Color),Stretch=System.Windows.Media.Stretch.Uniform}};
+        }
         async Task Browse(){
+            sharing=false;
             Reset();
-            var list=new ListBox{MinWidth=230,BorderThickness=new Thickness(0)};
-            var split=new Grid{Height=225,Background=System.Windows.Media.Brushes.White};
-            split.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(3,GridUnitType.Star)});
-            split.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(2,GridUnitType.Star)});
-            var art=new System.Windows.Shapes.Path{Stretch=System.Windows.Media.Stretch.Uniform,Margin=new Thickness(18)};
-            Grid.SetColumn(art,1);split.Children.Add(list);split.Children.Add(art);panel.Children.Add(split);
-            Design? selectedDesign=null;
-            list.SelectionChanged+=(_,_)=>{
-                selectedDesign=null;art.Data=null;
-                if(list.SelectedItem is not Listing row)return;
-                try{
-                    var d=CommunityDesign(row.design);
-                    var face=fonts.Items.Cast<TypefaceChoice>().FirstOrDefault(f=>f.Name==d.Font);
-                    var geometry=Compose(d,Artwork(d.Icon),(face??(TypefaceChoice)fonts.Items[0]).Family,out _);
-                    if(geometry==null)throw new FormatException();
-                    art.Fill=Paint(d.Color);art.Data=geometry;selectedDesign=d;
-                    status.Text=face==null?"Font unavailable. Preview uses a replacement.":$"{row.title}   ·   @{row.author}";
-                }catch(Exception){status.Text="This design cannot be previewed in this version.";}
-            };
-            async Task Page(long before){
-                var rows=await Send<Listing[]>("feed",new{before});
-                if(rows.Length==0){
-                    if(before==0)list.ItemsSource=rows;
-                    status.Text=before==0?"No approved projects yet. Share your first design below.":"No older projects.";
-                    return;
-                }
-                list.ItemsSource=rows;list.SelectedIndex=0;
+            panel.MaxWidth=double.PositiveInfinity;
+            heading.Visibility=subtitle.Visibility=Visibility.Collapsed;
+            var toolbar=new DockPanel{Margin=new Thickness(0,0,0,14)};
+            panel.Children.Add(toolbar);
+            var actions=new StackPanel{Orientation=Orientation.Horizontal};
+            DockPanel.SetDock(actions,Dock.Right);toolbar.Children.Add(actions);
+            void Tool(string label,Func<Task> action,bool primary=false){
+                var button=ActionButton(label,action,primary,actions);
+                button.Margin=new Thickness(8,0,0,0);button.Padding=new Thickness(14,9,14,9);
             }
-            ActionButton("Open editable copy",()=>{
-                if(selectedDesign==null)status.Text="Select a project with a preview.";
-                else if(MessageBox.Show(dialog,"Replace the current canvas? Save any changes first.","Open project",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes){
-                    LoadDesign(selectedDesign);dialog.DialogResult=true;EnterStudio();
-                }else status.Text="";
-                return Task.CompletedTask;
-            },true);
-            ActionButton("Latest projects",()=>Page(0));
-            ActionButton("Older projects",()=>Page((list.ItemsSource as Listing[])?.LastOrDefault()?.id??0));
-            Note("Share your current lettering and built-in icon • enter a project title");
+            Tool("Share project",()=>{Share();return Task.CompletedTask;},true);
+            Tool("Account",Settings);
+            Tool("Sign out",Logout);
+            toolbar.Children.Add(new TextBlock{Text="From the community",FontFamily=new System.Windows.Media.FontFamily("Georgia"),FontSize=26,VerticalAlignment=VerticalAlignment.Center});
+            var gallery=new System.Windows.Controls.Primitives.UniformGrid{Columns=4};
+            var empty=new StackPanel{Margin=new Thickness(0,35,0,35),HorizontalAlignment=HorizontalAlignment.Center};
+            empty.Children.Add(new TextBlock{Text="✿",FontSize=44,Foreground=Paint("#C85F44"),HorizontalAlignment=HorizontalAlignment.Center});
+            var caption=new TextBlock{Text="Loading projects…",FontFamily=heading.FontFamily,FontSize=24,TextAlignment=TextAlignment.Center};
+            empty.Children.Add(caption);
+            var hint=new TextBlock{TextAlignment=TextAlignment.Center,Margin=new Thickness(0,8,0,12)};
+            empty.Children.Add(hint);
+            var start=ActionButton("Go to studio   →",ReturnToEditor,true,empty);
+            start.HorizontalAlignment=HorizontalAlignment.Center;start.Visibility=Visibility.Collapsed;
+            var placeholder=new Border{Background=Paint("#DFEBE1"),CornerRadius=new CornerRadius(16),Child=empty};
+            panel.Children.Add(placeholder);
+            panel.Children.Add(gallery);
+            var paging=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Center};
+            panel.Children.Add(paging);
+            long next=0;
+            Button refresh=null!,older=null!;
+            refresh=ActionButton("Refresh",()=>Page(0),false,paging);
+            older=ActionButton("Older projects   →",()=>Page(next),false,paging);
+            older.Margin=new Thickness(10,6,0,0);older.Visibility=Visibility.Collapsed;
+            async Task Page(long before){
+                Listing[] rows;
+                try{rows=await Send<Listing[]>("feed",new{before});}
+                catch{caption.Text="Couldn’t load projects";hint.Text="Check your connection and choose Refresh.";throw;}
+                if(rows.Length==0&&before>0){
+                    older.Visibility=Visibility.Collapsed;status.Text="No older projects.";return;
+                }
+                gallery.Children.Clear();
+                placeholder.Visibility=rows.Length==0?Visibility.Visible:Visibility.Collapsed;
+                caption.Text="No published projects yet";
+                hint.Text="Create a design in the studio, then choose Share project to submit it for review.";
+                start.Visibility=Visibility.Visible;
+                int skipped=0;
+                foreach(var row in rows){
+                    try{
+                        var design=CommunityDesign(row.design);
+                        var card=new StackPanel();
+                        card.Children.Add(Preview(design,148));
+                        card.Children.Add(new TextBlock{Text=row.title,FontWeight=FontWeights.SemiBold,FontSize=16,Margin=new Thickness(0,10,0,4),TextTrimming=TextTrimming.CharacterEllipsis});
+                        card.Children.Add(new TextBlock{Text=$"@{row.author}   ·   {design.Millimeters:0.#} mm",Foreground=Paint("#536E62"),TextTrimming=TextTrimming.CharacterEllipsis});
+                        var tile=new Border{Child=card,Padding=new Thickness(12),Margin=new Thickness(5),CornerRadius=new CornerRadius(16),Background=Paint("#FFFFFF"),ToolTip=row.title};
+                        ActionButton("Open editable copy",()=>{
+                            status.Text="";
+                            if(MessageBox.Show(this,"Replace the current canvas? Save any changes first.","Open project",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes){
+                                LoadDesign(design);EnterStudio();
+                            }
+                            return Task.CompletedTask;
+                        },false,card);
+                        gallery.Children.Add(tile);
+                    }catch(Exception){skipped++;}
+                }
+                next=rows.LastOrDefault()?.id??0;
+                refresh.Content=before==0?"Refresh":"Latest projects";
+                older.Visibility=rows.Length==30?Visibility.Visible:Visibility.Collapsed;
+                status.Text=skipped>0?$"{skipped} projects could not be displayed.":rows.Length==0?"":rows.Length==1?"1 community project":$"{rows.Length} community projects";
+                scroller.ScrollToTop();
+            }
+            await Page(0);
+        }
+        void Share(){
+            sharing=true;
+            Reset();status.Text="";
+            refreshShare=Share;
+            heading.Text="Share project";
+            subtitle.Text="Check your design before submitting it for community review.";
+            try{
+                var d=CommunityDesign(Shareable(Current()));
+                panel.Children.Add(Preview(d,155));
+                Note($"{d.Font}   ·   {d.Millimeters:0.#} mm");
+            }catch(Exception){
+                Note("Sharing supports standard lettering and built-in icons, up to 80 characters and 600 mm wide. Imported art, layers, templates and custom placements stay local.");
+                ActionButton("Back to studio",ReturnToEditor,true);
+                ActionButton("Browse community projects",Browse);
+                return;
+            }
+            Note("Project title");
             var title=new TextBox{MaxLength=60};panel.Children.Add(title);
-            ActionButton("Submit for review",async ()=>{
+            ActionButton("Submit project for review",async ()=>{
                 if(string.IsNullOrWhiteSpace(title.Text)){status.Text="Enter a project title first.";return;}
                 Shared design;
                 try{design=Shareable(Current());}
@@ -290,7 +357,7 @@ partial class Studio {
                 catch(FormatException){status.Text="Use up to 80 characters, a basic icon and a width of 1–600 mm.";return;}
                 var d=design;
                 status.Text="";
-                if(MessageBox.Show(dialog,$"Share “{title.Text}” with members after review?\nText: {d.Words}\nIcon: {d.Icon}\nIncludes font, color, width, layout, bend and mirror settings. Only share work you have rights to.","Submit project",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+                if(MessageBox.Show(this,$"Share “{title.Text}” with members after review?\nText: {d.Words}\nIcon: {d.Icon}\nIncludes font, color, width, layout, bend and mirror settings. Only share work you have rights to.","Submit project",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
                 try{await Send<object>("publish",new{title=title.Text,design});}
                 catch(HttpRequestException e)when((int?)e.StatusCode==409){
                     status.Text="This design is already waiting for review.";return;
@@ -298,13 +365,26 @@ partial class Studio {
                 catch(HttpRequestException e)when((int?)e.StatusCode==429){
                     status.Text="Submission limit reached. Allow up to 3 per minute, 10 per day and 5 waiting for review.";return;
                 }
-                status.Text="Submitted for review.";title.Clear();
-            });
-            ActionButton("Sign out",async ()=>{
+                sharing=false;Reset();heading.Text="Submitted for review";subtitle.Text="Your project will appear in the community after approval.";
+                status.Text="";
+                ActionButton("Back to studio",ReturnToEditor,true);
+                ActionButton("Browse community projects",Browse);
+            },true);
+            ActionButton("Back to studio",ReturnToEditor);
+            ActionButton("Browse community projects",Browse);
+        }
+        Task ReturnToEditor(){
+            sharing=false;
+            EnterStudio();
+            libraryTabs.SelectedIndex=0;
+            communityHost.Content=null;requestShare=refreshShare=null;
+            return Task.CompletedTask;
+        }
+        async Task Logout(){
                 try{await Send<object>("logout",new{});}
                 finally{session=null;SignIn();status.Text="Signed out locally.";}
-            });
-            ActionButton("Recovery email and notifications",()=>{
+        }
+        Task Settings(){
                 Reset();
                 Note("Set or replace recovery email • your server and Resend will process this address.");
                 var email=new TextBox{MaxLength=254};panel.Children.Add(email);
@@ -324,11 +404,19 @@ partial class Studio {
                 });
                 ActionButton("Back to projects",Browse);
                 status.Text="";return Task.CompletedTask;
-            });
-            await Page(0);
         }
+        requestShare=()=>{
+            sharing=true;
+            if(!panel.IsEnabled){shareQueued=true;return;}
+            status.Text="";
+            if(session==null)SignIn();else Share();
+        };
         if(session==null)SignIn();
-        else dialog.Loaded+=async (_,_)=>await Run(Browse);
-        return dialog;
+        else frame.Loaded+=Start;
+        async void Start(object sender,RoutedEventArgs e){
+            frame.Loaded-=Start;
+            if(!sharing)await Run(Browse);
+        }
+        return frame;
     }
 }

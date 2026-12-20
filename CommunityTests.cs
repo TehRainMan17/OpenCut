@@ -34,8 +34,9 @@ partial class Studio {
         var host=new Uri("http://127.0.0.1:19284/");
         T Call<T>(string path,object body)=>CommunityRequest<T>(host,path,body).GetAwaiter().GetResult();
         System.Threading.SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher));
-        var dialog=CommunityWindow(host);
-        var frame=(DockPanel)dialog.Content;
+        var frame=CommunityPage(host);
+        communityHost.Content=frame;
+        libraryTabs.SelectedItem=community;
         var status=(TextBlock)frame.Children[0];
         var form=(StackPanel)((ScrollViewer)frame.Children[1]).Content;
         void Click(string label){
@@ -48,6 +49,8 @@ partial class Studio {
             }
             if(!form.IsEnabled)throw new Exception("Form timed out");
         }
+        EnterStudio();
+        shareProject.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Click("Create a free account");
         var fields=form.Children.OfType<TextBox>().ToArray();
         var secrets=form.Children.OfType<PasswordBox>().ToArray();
@@ -77,14 +80,25 @@ partial class Studio {
         if(!status.Text.Contains("expired"))throw new Exception("Expected rejection. "+status.Text);
         secrets[1].Password=code.Insert(15," ");
         Click("Create account");
-        if(!status.Text.StartsWith("Account created.")||session==null)throw new Exception(status.Text);
+        if(session==null||!form.Children.OfType<Button>().Any(b=>Equals(b.Content,"Submit project for review")))throw new Exception("Sign-in lost share intent. "+status.Text);
+        Click("Browse community projects");
         Console.WriteLine("Signup form validation and account creation passed");
         projects.SelectedIndex=0;Preset();
+        Snapshot(System.IO.Path.Combine(AppContext.BaseDirectory,"empty-community.png"));
+        EnterStudio();
+        shareProject.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        if(!community.IsSelected||!form.Children.OfType<Button>().Any(b=>Equals(b.Content,"Submit project for review")))
+            throw new Exception("Editor share action did not open submission form");
+        Snapshot(System.IO.Path.Combine(AppContext.BaseDirectory,"submission.png"));
         var design=Shareable(Current());
         Call<object>("publish",new{title="Desktop sample",design});
         if(Call<Listing[]>("feed",new{before=0}).Length!=0)throw new Exception("Review queue bypassed");
         Console.WriteLine("Ready for review");
         if(Console.ReadLine()!="approved")throw new Exception("Missing approval");
+        Click("Browse community projects");
+        Snapshot(System.IO.Path.Combine(AppContext.BaseDirectory,"community-gallery.png"));
+        if(form.Children.OfType<System.Windows.Controls.Primitives.UniformGrid>().Single().Children.Count!=1)
+            throw new Exception("Approved card missing from gallery");
         var row=Call<Listing[]>("feed",new{before=0}).Single();
         LoadDesign(CommunityDesign(row.design));
         if(row.author!=credentials.name||Shareable(Current())!=design||preview.Data==null)throw new Exception("Project mismatch");

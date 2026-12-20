@@ -13,7 +13,7 @@
 
 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,19">
 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-<Button x:Name="library" Content="←  Library" Margin="0,0,8,0"/><Button x:Name="open" Content="Open project"/><Button x:Name="save" Content="Save project" Margin="8,0"/><Button x:Name="make" Content="Make this   →" Margin="0,0,8,0" Background="#FBE5D9"/><Button x:Name="export" Background="#20594D" Foreground="White" Content="Export SVG   ↗" Padding="24,10"/></StackPanel>
+<Button x:Name="library" Content="←  Library" Margin="0,0,8,0"/><Button x:Name="open" Content="Open project"/><Button x:Name="save" Content="Save project" Margin="8,0"/><Button x:Name="shareProject" Content="Share project" Margin="0,0,8,0"/><Button x:Name="make" Content="Make this   →" Margin="0,0,8,0" Background="#FBE5D9"/><Button x:Name="export" Background="#20594D" Foreground="White" Content="Save cut files" ToolTip="Save an SVG drawing or a project kit" Padding="14,9"/></StackPanel>
 <StackPanel Orientation="Horizontal"><Path Fill="#CB6349" Width="30" Height="30" Stretch="Uniform" Data="M16 15Q-8 16 4 3Q16 -6 16 15M17 15Q17 -6 29 3Q41 16 17 15M16 16Q-8 16 4 29Q16 38 16 16M17 16Q17 38 29 29Q41 16 17 16"/><TextBlock Text="OpenCut" FontFamily="Georgia" FontSize="29" Margin="10,0" VerticalAlignment="Center"/><TextBlock Text="CRAFT STUDIO" FontWeight="SemiBold" FontSize="11" VerticalAlignment="Center"/></StackPanel></DockPanel>
 <Border x:Name="artPanel" DockPanel.Dock="Left" Background="White" Padding="17" CornerRadius="18" Width="274">
 <DockPanel>
@@ -111,11 +111,26 @@
 </DockPanel></DockPanel><DockPanel x:Name="browse">
 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,18">
 <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-<Button x:Name="community" Content="Community projects" Margin="0,0,10,0"/><Button x:Name="blank" Background="#FBE5D9" Content="＋  Start blank" Margin="0,0,10,0"/><Button x:Name="browseOpen" Background="White" Content="Open saved project" Margin="0,0,10,0"/>
+<Button x:Name="blank" Background="#FBE5D9" Content="＋  Start blank" Margin="0,0,10,0"/><Button x:Name="browseOpen" Background="White" Content="Open saved project" Margin="0,0,10,0"/>
 <Button x:Name="resume" Background="#20594D" Foreground="White" Content="Go to studio   →"/>
 </StackPanel>
 <StackPanel Orientation="Horizontal"><TextBlock Text="✿" Foreground="#C85F44" FontSize="29"/><TextBlock Text="OpenCut" FontFamily="Georgia" FontSize="29" Margin="9,0,20,0"/><TextBlock Text="PROJECT LIBRARY" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel>
 </DockPanel>
+<TabControl x:Name="libraryTabs" Background="Transparent" BorderThickness="0" Padding="0" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+<TabControl.Resources>
+<Style TargetType="TabItem">
+<Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="#536E62"/>
+<Setter Property="Template"><Setter.Value><ControlTemplate TargetType="TabItem">
+<Border x:Name="line" BorderThickness="0,0,0,3" BorderBrush="Transparent" Padding="16,7,16,10" Background="Transparent" Cursor="Hand">
+<ContentPresenter ContentSource="Header"/></Border>
+<ControlTemplate.Triggers>
+<Trigger Property="IsMouseOver" Value="True"><Setter TargetName="line" Property="Background" Value="#EBF1EC"/></Trigger>
+<Trigger Property="IsSelected" Value="True"><Setter TargetName="line" Property="BorderBrush" Value="#C85F44"/><Setter Property="Foreground" Value="#20594D"/></Trigger>
+<Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="line" Property="Background" Value="#DFEBE1"/></Trigger>
+</ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+</Style>
+</TabControl.Resources>
+<TabItem Header="Built-in projects"><DockPanel Margin="0,12,0,0">
 <Border DockPanel.Dock="Top" Background="#DFEBE1" CornerRadius="16" Padding="22,16">
 <DockPanel>
 <TextBox x:Name="find" DockPanel.Dock="Right" Width="245" VerticalAlignment="Center" ToolTip="Search by words, graphic or project type" Padding="12,10"/>
@@ -130,7 +145,9 @@
 <TextBlock x:Name="total" VerticalAlignment="Center" Margin="16,0,0,0"/>
 </DockPanel>
 <ScrollViewer x:Name="scroll" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly"><Canvas x:Name="cards" Background="Transparent" HorizontalAlignment="Left" VerticalAlignment="Top"/></ScrollViewer>
-</DockPanel>
+</DockPanel></TabItem>
+<TabItem x:Name="community" Header="Community projects"><ContentControl x:Name="communityHost" Margin="0,12,0,0" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/></TabItem>
+</TabControl></DockPanel>
 <Border x:Name="guide" Visibility="Collapsed" Background="#F8F5EF">
 <DockPanel>
 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,18"><Button x:Name="closeGuide" DockPanel.Dock="Right" Content="Back to design" Background="White"/><TextBlock x:Name="guideTitle" FontFamily="Georgia" FontSize="27"/></DockPanel>

@@ -46,7 +46,15 @@ partial class Studio:Window {
     public record TypefaceChoice(FontFamily Family,string Name);
     Studio(){
         InitializeComponent();
-        community.Click+=(_,_)=>ShowCommunity();
+        libraryTabs.SelectionChanged+=(_,e)=>{
+            if(e.OriginalSource==libraryTabs && community.IsSelected && communityHost.Content==null)ShowCommunity();
+        };
+        library.Click+=(_,_)=>refreshShare?.Invoke();
+        shareProject.Click+=(_,_)=>{
+            library.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            libraryTabs.SelectedItem=community;
+            requestShare?.Invoke();
+        };
         var custom=Fonts.GetFontFamilies(new Uri(folder+Path.DirectorySeparatorChar)).ToList();
         fonts.ItemsSource=custom.Concat(Fonts.SystemFontFamilies.OrderBy(f=>f.Source)).Select(f=>new TypefaceChoice(f,f.FamilyNames.Values.FirstOrDefault()??f.Source)).ToList();
         projects.ItemsSource=recipes.Select(r=>r.title);
@@ -117,7 +125,7 @@ partial class Studio:Window {
         try{
             templateVector=d.Vector;edition=d.Edition;tagStyle=d.Tag;free=d.Blank;RestoreBoard(d);RestoreMat(d);kitSheets.SelectedIndex=-1;product=d.Product>=0&&d.Product<items.Length?d.Product:-1;
             projects.SelectedIndex=d.Project;tip.Text=product<0?recipes[d.Project].hint:items[product].Hint;
-            export.Content=Kit?"Save cut files":"Export SVG   ↗";
+            export.ToolTip=Kit?"Save the cut file kit":"Save an SVG drawing";
             kitSheets.Visibility=Kit?Visibility.Visible:Visibility.Collapsed;
             ShowMock(product>=0);mirror.Visibility=product>=8?Visibility.Collapsed:Visibility.Visible;
             words.Text=d.Words;icon=d.Icon;color=d.Color;
