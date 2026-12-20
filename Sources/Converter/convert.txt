@@ -1,0 +1,79 @@
+ static double Number(string s,double fallback=0){
+    if(string.IsNullOrEmpty(s))return fallback;
+    return double.Parse(s.Trim().Replace("px",""),Inv);
+ }
+ static readonly Dictionary<string,double> shadeCache=new();
+ static double Shade(string raw){
+    if(raw=="none"||raw=="transparent")return -1;
+    if(shadeCache.TryGetValue(raw,out var shade))return shade;
+    Color c;
+    if(raw.StartsWith("rgb(")){
+        var channels=raw[4..^1].Split(',').Select(x=>x.Trim()).Select(x=>x.EndsWith("%")?(byte)Math.Round(Number(x[..^1])*2.55):byte.Parse(x)).ToArray();
+        c=Color.FromRgb(channels[0],channels[1],channels[2]);
+    }else c=(Color)ColorConverter.ConvertFromString(raw);
+    return shadeCache[raw]=.299*c.R+.587*c.G+.114*c.B;
+ }
+ static Geometry Make(Input a){
+    if(Regex.IsMatch(a.svg,@"<(style|filter|clipPath|animate|switch|symbol)\b|<!DOCTYPE|stroke-dasharray\s*[:=]\s*[""']?\d"))return null;
+    var doc=XElement.Parse(a.svg);
+    var paints=new List<(Geometry shape,double tone)>();
+    double dark=255,light=0;
+    foreach(var node in doc.Descendants().Where(e=>!e.Ancestors().Any(x=>x.Name.LocalName=="defs"))){
+        var tag=node.Name.LocalName;
+        if(tag is not ("path" or "rect" or "circle" or "ellipse" or "line" or "polygon" or "polyline"))continue;
+        if(Style(node,"display","")=="none"||Style(node,"visibility","")=="hidden"||Number(Style(node,"opacity","1"))<.45)continue;
+        double N(string name,double fb=0)=>Number((string)node.Attribute(name),fb);
+        Geometry shape;
+        switch(tag){
+            case "rect":shape=new RectangleGeometry(new Rect(N("x"),N("y"),N("width"),N("height")),N("rx",N("ry")),N("ry",N("rx")));break;
+            case "circle":case "ellipse":shape=new EllipseGeometry(new Point(N("cx"),N("cy")),N("rx",N("r")),N("ry",N("r")));break;
+            case "line":shape=new LineGeometry(new Point(N("x1"),N("y1")),new Point(N("x2"),N("y2")));break;
+            default:
+                string d=tag=="path"?(string)node.Attribute("d"):"M"+(string)node.Attribute("points")+(tag=="polygon"?"Z":"");
+                if(string.IsNullOrEmpty(d))continue;
+                shape=Geometry.Parse((Style(node,"fill-rule","nonzero")=="evenodd"?"F0 ":"F1 ")+d).Clone();break;
+        }
+        Matrix m=Matrix.Identity;
+        foreach(var p in node.AncestorsAndSelf())if(p.Attribute("transform")!=null)m.Append(MatrixFor((string)p.Attribute("transform")));
+        void Paint(Geometry raw,string name,string fallback){
+            double tone=Shade(Style(node,name,fallback).ToLowerInvariant());
+            if(tone<0||Number(Style(node,name+"-opacity","1"))<.45)return;
+            if(name=="stroke"){
+                var w=Number(Style(node,"stroke-width","1"));if(w<=0)return;
+                var pen=new Pen(Brushes.Black,w){LineJoin=PenLineJoin.Round};
+                if(Style(node,"stroke-linecap","")=="round")pen.StartLineCap=pen.EndLineCap=PenLineCap.Round;
+                raw=raw.GetWidenedPathGeometry(pen,Math.Max(.000001,w*.035),ToleranceType.Absolute);
+            }
+            var g=raw.Clone();g.Transform=new MatrixTransform(m);
+            if(g.Bounds.IsEmpty||g.Bounds.Width<=0||g.Bounds.Height<=0)return;
+            paints.Add((g,tone));dark=Math.Min(dark,tone);light=Math.Max(light,tone);
+        }
+        if(tag!="line")Paint(shape,"fill","black");
+        Paint(shape,"stroke","none");
+    }
+    if(paints.Count==0||paints.Count>470)return null;
+    if(paints.Count==1)return paints[0].shape;
+    if(light-dark>18&&light-dark<58)return null;
+    double threshold=light-dark<=18?256:Math.Min(light-1,dark+(light-dark)*.53);
+    var bounds=Rect.Empty;foreach(var p in paints)bounds.Union(p.shape.Bounds);
+    double tol=Math.Max(bounds.Width,bounds.Height)*.00017;
+    Geometry merged=null;
+    int runs=0;
+    // Union adjacent regions of the same shade in a balanced tree.
+    Geometry Combine(int start,int end){
+        if(end-start==1)return paints[start].shape;
+        int mid=(start+end)/2;
+        return Geometry.Combine(Combine(start,mid),Combine(mid,end),GeometryCombineMode.Union,null,tol,ToleranceType.Absolute);
+    }
+    for(int i=0;i<paints.Count;){
+        bool ink=paints[i].tone<=threshold;int j=i+1;
+        while(j<paints.Count&&(paints[j].tone<=threshold)==ink)j++;
+        if(++runs>120)return null;
+        if(merged!=null||ink){
+            Geometry part=Combine(i,j);
+            merged=merged==null?part:Geometry.Combine(merged,part,ink?GeometryCombineMode.Union:GeometryCombineMode.Exclude,null,tol,ToleranceType.Absolute);
+        }
+        i=j;
+    }
+    return merged;
+ }

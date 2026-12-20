@@ -1,0 +1,25 @@
+[
+  {
+    "sha": "5436cbd28fbaf7681eca49c23c8054b3450895e9",
+    "filename": "tags/README.md",
+    "status": "added",
+    "additions": 49,
+    "deletions": 0,
+    "changes": 49,
+    "blob_url": "https://github.com/game-icons/icons/blob/44eb2840ae0b0069adb8eaf7bd5b397ae018ec32/tags%2FREADME.md",
+    "raw_url": "https://github.com/game-icons/icons/raw/44eb2840ae0b0069adb8eaf7bd5b397ae018ec32/tags%2FREADME.md",
+    "contents_url": "https://api.github.com/repos/game-icons/icons/contents/tags%2FREADME.md?ref=44eb2840ae0b0069adb8eaf7bd5b397ae018ec32",
+    "patch": "@@ -0,0 +1,49 @@\n+# Tag metadata\n+\n+`tags.json` makes the tag structure from game-icons.net available to anything building from\n+this repository. It answers the request in\n+[#1149](https://github.com/game-icons/icons/issues/1149).\n+\n+## Shape\n+\n+```json\n+{\n+  \"tags\": {\n+    \"animal\": { \"label\": \"Animal\", \"parent\": null },\n+    \"bird\":   { \"label\": \"Bird\",   \"parent\": \"animal\" }\n+  },\n+  \"icons\": {\n+    \"lorc/dragon-head\": [\"creature\", \"medieval-fantasy\", \"reptile\"]\n+  }\n+}\n+```\n+\n+- `tags` is the vocabulary: 134 tags, 37 of them roots, the rest nested one level under the\n+  group they are shown in on `/tags.html`.\n+- `icons` is keyed `{author}/{icon-name}`, matching this repository's directory layout, so a\n+  consumer can join it against the SVG files without parsing anything.\n+\n+134 tags, 4178 icons, 8379 assignments. Every key joins against an SVG in this repository.\n+\n+Not in `icons`: the 59 files under `badges/`, which are not tagged on the site, and two icons\n+that carry no tag upstream, `delapouite/matter-states` and `delapouite/sandstorm`.\n+\n+## Where it came from, and the caveat that matters\n+\n+Extracted from the tag pages on game-icons.net on **2026-09-02**, one request per second with\n+an identifying User-Agent, because the tags are not otherwise reachable from a local build:\n+they are not in this repository, the RSS feed carries no categories, and Iconify's\n+redistribution lists all 4133 icons as uncategorised.\n+\n+**It is a snapshot and it will go stale.** Nothing here regenerates it, so every icon added\n+after that date is missing from `icons`, and the file quietly drifts from the site.\n+\n+That is a real maintenance cost, and worth weighing against the alternative of everyone who\n+needs tags scraping the site separately. If whatever generates game-icons.net can emit this\n+file instead, that would be strictly better than this snapshot, and this file should be\n+replaced by that output rather than hand-updated.\n+\n+## Licence\n+\n+Unchanged. The icons remain CC BY 3.0 (or CC0 where `license.txt` says so), and this file is\n+a description of them rather than a new work."
+  },
+  {
+    "sha": "9dbbc08558ba5f114dfa66a5b5455cf356d3a5f3",
+    "filename": "tags/tags.json",
+    "status": "added",
+    "additions": 17278,
+    "deletions": 0,
+    "changes": 17278,
+    "blob_url": "https://github.com/game-icons/icons/blob/44eb2840ae0b0069adb8eaf7bd5b397ae018ec32/tags%2Ftags.json",
+    "raw_url": "https://github.com/game-icons/icons/raw/44eb2840ae0b0069adb8eaf7bd5b397ae018ec32/tags%2Ftags.json",
+    "contents_url": "https://api.github.com/repos/game-icons/icons/contents/tags%2Ftags.json?ref=44eb2840ae0b0069adb8eaf7bd5b397ae018ec32"
+  }
+]

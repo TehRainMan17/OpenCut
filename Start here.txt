@@ -1,0 +1,32 @@
+OpenCut • Collections
+Extract the entire folder and open OpenCut.exe on a Windows x64 computer. Keep the Assets folder and runtime files with the application.
+
+LOOK FOR A DESIGN
+Scroll through projects or choose Start blank. On the left, try floral, Christmas, butterfly or woodland. Choose Enlarge to compare bigger previews. Right-click an illustration to save a heart. Click it to use it. Choose Saved hearts in the menu to see your collection. The × clears both search and category. Choose New illustrations for the latest additions, or Studio picks for a shorter selection. In the enlarged view choose Simple, Detailed or Intricate. The level estimates outline length, contour count and small details. It cannot guarantee a clean cut at every size. Reset the filters with ×. Very detailed drawings often work better at a larger size. Inspect small isolated pieces and test on scrap.
+
+YOUR FIRST STENCIL
+Choose Start blank. Type Bloom and search leaf. Pick a leaf. Choose Cardstock cutout. Under What should stay? select Cut out of a circle and Keep centers attached. The color is the paper you keep. White areas come out. Inspect narrow joins before cutting. The count is an estimate. Automatic bridges are limited to shapes with up to 300 contours.
+Keep this art turns words and artwork into one movable piece. Use the piece menu to select a piece and the sliders to move, rotate or resize it. Add a circle or box and choose Cut this shape out to punch a hole.
+Use a scrap compares upright and rotated rows of identical copies, up to 100. It assumes a quarter inch margin. Check the actual cutting preview.
+Trace a photo or sketch works best with bold shapes and clean backgrounds. Remove plain background samples the upper-left pixel. Check intricate designs, especially small lettering. Make a test cut before committing valuable material.
+
+YOUR FIRST PAPER PROJECT
+Choose Paper workshop from the collections. Try Wander often. Edit the words and graphic. View each paper layer in the menu above the preview. Choose Make this and Save cut files to create numbered SVGs, an editable project and a guide note. Import each SVG separately. For the final sheet, choose Draw > Pen for the dark art only and Attach it to the Basic Cut shape. Pen lettering is outlined. Follow the steps through assembly. Folds are made by hand. Check size, placement, operation and tool choices before cutting.
+
+YOUR FILES
+Save project keeps an editable .opencut file. The most recent valid design and favorite lists are stored in %LOCALAPPDATA%\OpenCut. A project or recovery file can contain a small copy of your photo. Designs using additional Windows fonts require those fonts on the other PC.
+
+The app designs offline and guides each step. It does not control the Maker 4 or monitor it. Use Design Space for uploading and cutting. Upload may require internet and a Cricut login. Actual mat placement is decided in Design Space. This edition has been software tested, not physically cut on a Maker 4.
+
+SOURCES
+Maker 4 setup https://help.cricut.com/hc/en-us/articles/28450495457559
+Loading mats https://help.cricut.com/hc/en-us/articles/360009554073
+Attach layers https://help.cricut.com/hc/en-us/articles/360009380514
+Iron-on https://help.cricut.com/hc/en-us/articles/360009378254
+Vinyl https://help.cricut.com/hc/en-us/articles/7054720637719
+Cardstock https://help.cricut.com/hc/en-us/articles/20870548437527
+
+OpenClipart and Game-icons artwork credits appear in Assets/Graphics.tsv, Assets/Illustration-credits.txt and exported SVG metadata. Preserve the required artist attribution when sharing.
+Simple graphics adapted from Font Awesome Free 6.7.2 by Fonticons, Inc. https://fontawesome.com/ under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+Decorative fonts from https://github.com/google/fonts under the SIL Open Font License. See Assets for license files. Product mockup backgrounds generated with AI.
+

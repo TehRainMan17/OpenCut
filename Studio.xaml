@@ -1,0 +1,184 @@
+<Window x:Class="Studio" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="OpenCut • Craft studio" Width="1160" Height="780" MinWidth="990" MinHeight="630" Background="#F8F5EF" FontFamily="Segoe UI" FontSize="14" Foreground="#233F39" WindowStartupLocation="CenterScreen">
+<Window.Resources>
+<Style TargetType="Button">
+<Setter Property="Background" Value="#EBF1EC"/><Setter Property="Foreground" Value="#20483F"/><Setter Property="Padding" Value="13,9"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FontWeight" Value="SemiBold"/>
+<Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}" x:Name="frame"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="frame" Property="Opacity" Value=".73"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="frame" Property="Opacity" Value=".4"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+<Style TargetType="TextBox"><Setter Property="Padding" Value="9,7"/><Setter Property="BorderBrush" Value="#D4DFD9"/></Style>
+<Style TargetType="ComboBox"><Setter Property="Padding" Value="8,6"/></Style>
+<Style TargetType="Label"><Setter Property="Padding" Value="0,13,0,5"/><Setter Property="Foreground" Value="#365950"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+<Style x:Key="head" TargetType="TextBlock"><Setter Property="FontFamily" Value="Georgia"/><Setter Property="FontSize" Value="23"/></Style>
+</Window.Resources>
+<Grid Margin="24,18">
+<DockPanel x:Name="editor" Visibility="Collapsed">
+
+<DockPanel DockPanel.Dock="Top" Margin="0,0,0,19">
+<StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+<Button x:Name="library" Content="←  Library" Margin="0,0,8,0"/><Button x:Name="open" Content="Open project"/><Button x:Name="save" Content="Save project" Margin="8,0"/><Button x:Name="make" Content="Make this   →" Margin="0,0,8,0" Background="#FBE5D9"/><Button x:Name="export" Background="#20594D" Foreground="White" Content="Export SVG   ↗" Padding="24,10"/></StackPanel>
+<StackPanel Orientation="Horizontal"><Path Fill="#CB6349" Width="30" Height="30" Stretch="Uniform" Data="M16 15Q-8 16 4 3Q16 -6 16 15M17 15Q17 -6 29 3Q41 16 17 15M16 16Q-8 16 4 29Q16 38 16 16M17 16Q17 38 29 29Q41 16 17 16"/><TextBlock Text="OpenCut" FontFamily="Georgia" FontSize="29" Margin="10,0" VerticalAlignment="Center"/><TextBlock Text="CRAFT STUDIO" FontWeight="SemiBold" FontSize="11" VerticalAlignment="Center"/></StackPanel></DockPanel>
+<Border x:Name="artPanel" DockPanel.Dock="Left" Background="White" Padding="17" CornerRadius="18" Width="274">
+<DockPanel>
+<TextBlock DockPanel.Dock="Top" Style="{StaticResource head}" Text="Choose artwork"/>
+<StackPanel x:Name="traceSection" DockPanel.Dock="Top"><Button DockPanel.Dock="Top" x:Name="photo" Content="＋   Trace a photo or sketch" Background="#FBE5D9" Margin="0,15,0,0"/>
+<StackPanel DockPanel.Dock="Top" x:Name="traceTools" Visibility="Collapsed">
+<TextBlock Text="Move to keep more or less detail" Margin="0,10,0,4"/><Slider x:Name="threshold" Minimum="1" Maximum="254" Value="150"/><ComboBox x:Name="smoothness" SelectedIndex="1" Margin="0,5"><ComboBoxItem>Fine detail</ComboBoxItem><ComboBoxItem>Smooth curves</ComboBoxItem><ComboBoxItem>Reduce noise</ComboBoxItem></ComboBox><Button x:Name="autoTrace" Content="Find contrast" Padding="6,3"/><CheckBox x:Name="isolate" Content="Remove plain background" Margin="0,5"/><CheckBox x:Name="invert" Content="Keep light areas instead"/></StackPanel>
+</StackPanel>
+<Grid DockPanel.Dock="Top" Margin="0,10,0,6">
+<Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+<TextBox x:Name="search" ToolTip="Search flowers, Christmas, animals…"/>
+<TextBlock x:Name="watermark" Text="Search artwork…" Foreground="#74877E" Margin="10,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+<Button x:Name="cancelSearch" Content="×" Grid.Column="1" ToolTip="Clear search and filters" Margin="4,0,0,0" Padding="10,4"/>
+</Grid>
+<DockPanel DockPanel.Dock="Top">
+<StackPanel x:Name="extraSort" Visibility="Collapsed" DockPanel.Dock="Right" Orientation="Horizontal">
+<ComboBox x:Name="detailFilter" Width="160" Margin="10,0,0,0" SelectedIndex="0" ToolTip="Estimated from the number and length of outlines. Try a small test cut first."><ComboBoxItem>All detail levels</ComboBoxItem><ComboBoxItem>Simple</ComboBoxItem><ComboBoxItem>Detailed</ComboBoxItem><ComboBoxItem>Intricate</ComboBoxItem></ComboBox><ComboBox x:Name="sortArt" Width="166" Margin="8,0,12,0" SelectedIndex="0"><ComboBoxItem>Featured first</ComboBoxItem><ComboBoxItem>Name A–Z</ComboBoxItem><ComboBoxItem>Most detail first</ComboBoxItem><ComboBoxItem>Simplest first</ComboBoxItem></ComboBox>
+<TextBlock Text="Right-click to save   ♥" VerticalAlignment="Center"/>
+</StackPanel><ComboBox x:Name="category"/></DockPanel>
+<DockPanel DockPanel.Dock="Top" Margin="0,8"><Button x:Name="expandArt" DockPanel.Dock="Right" FontSize="12" Content="Enlarge   ↗" Padding="10,6"/><TextBlock x:Name="count" VerticalAlignment="Center" FontSize="12"/></DockPanel>
+<Button DockPanel.Dock="Bottom" x:Name="clear" Content="Remove artwork" Margin="0,8,0,0"/>
+<ScrollViewer x:Name="galleryScroll" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False" PanningMode="VerticalOnly"><Canvas x:Name="tiles" Background="Transparent" HorizontalAlignment="Left" VerticalAlignment="Top"/></ScrollViewer></DockPanel></Border>
+<Border x:Name="settingsPanel" DockPanel.Dock="Right" Background="White" Padding="18" CornerRadius="18" Width="259">
+<ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+<TextBlock Style="{StaticResource head}" Text="Make it yours"/>
+<StackPanel x:Name="layerPanel">
+<DockPanel><Button DockPanel.Dock="Right" x:Name="addLabel" Content="＋ Text" Padding="9,5"/><Label Content="Layers"/></DockPanel>
+<WrapPanel x:Name="layerCommands"><WrapPanel.Resources><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Padding" Value="6,4"/><Setter Property="FontSize" Value="13"/><Setter Property="Margin" Value="2"/></Style></WrapPanel.Resources>
+<Button x:Name="importSvg" Content="Import SVG"/><Button ToolTip="Arrange visible shapes by color and save SVG sheets in a ZIP" x:Name="mats" Content="Save mats"/>
+<Button x:Name="raiseLayer" Content="Front" ToolTip="Bring selection to front"/><Button x:Name="lowerLayer" Content="Back" ToolTip="Send selection to back"/>
+<Button Margin="2" x:Name="groupBtn" Content="Group"/><Button x:Name="lockBtn" Content="Lock"/><Button x:Name="hideBtn" Content="Hide"/>
+</WrapPanel>
+<TextBlock x:Name="selectionHint" FontSize="12" TextWrapping="Wrap" Foreground="#49635B"/>
+<ComboBox x:Name="layerList" Margin="0,4"/>
+<UniformGrid Columns="2"><ComboBox x:Name="alignMenu" Margin="0,3,2,5"/><ComboBox x:Name="combineMenu" Margin="2,3,0,5"/></UniformGrid>
+<DockPanel Margin="0,0,0,6"><Button DockPanel.Dock="Right" x:Name="offsetBtn" Content="Offset (mm)" Padding="6,4"/><TextBox x:Name="offsetValue" Text="2" Padding="4" ToolTip="Positive grows, negative shrinks"/></DockPanel>
+<WrapPanel x:Name="layerColors" Margin="0,0,0,5"/>
+<StackPanel x:Name="labelPanel"><TextBox x:Name="labelText" MaxLength="80" FontSize="17"/><ComboBox x:Name="labelFont" DisplayMemberPath="Name" MaxDropDownHeight="320" Margin="0,5"/></StackPanel>
+</StackPanel>
+<StackPanel x:Name="mainTextPanel"><Label Content="Your words"/><TextBox x:Name="words" MaxLength="80" FontSize="18"/>
+<Label Content="Lettering"/><ComboBox x:Name="fonts" MaxDropDownHeight="325" Height="46" TextSearch.TextPath="Name"><ComboBox.ItemTemplate><DataTemplate><TextBlock FontFamily="{Binding Family}" Text="{Binding Name}" FontSize="19" TextTrimming="CharacterEllipsis"/></DataTemplate></ComboBox.ItemTemplate></ComboBox>
+</StackPanel><StackPanel x:Name="placementPanel"><Label Content="Artwork placement"/><ComboBox x:Name="layout"><ComboBoxItem>Above the words</ComboBoxItem><ComboBoxItem>Beside the words</ComboBoxItem><ComboBoxItem>Below the words</ComboBoxItem></ComboBox>
+<Label Content="Artwork size"/><Slider x:Name="size" Minimum="15" Maximum="110" Value="48"/>
+</StackPanel><StackPanel x:Name="freeTools" Margin="0,0,0,8">
+<Label Content="What are you making?"/><ComboBox x:Name="medium" SelectedIndex="0"><ComboBoxItem>Adhesive vinyl</ComboBoxItem><ComboBoxItem>Iron-on for fabric</ComboBoxItem><ComboBoxItem>Cardstock cutout</ComboBoxItem></ComboBox><Label Content="Build with shapes"/>
+<WrapPanel><Button x:Name="circle" Content="● Circle" Padding="8,6"/><Button x:Name="square" Content="■ Box" Padding="8,6" Margin="4,0"/><Button x:Name="star" Content="★ Star" Padding="8,6"/></WrapPanel>
+<Button x:Name="stamp" Margin="0,6,0,0" Content="Keep this art ＋ add more" ToolTip="Turn your words and picture into one movable piece. Then choose another graphic."/>
+<StackPanel x:Name="pieceTools" Visibility="Collapsed">
+<ComboBox Visibility="Collapsed" x:Name="pieces" Margin="0,8,0,4"/>
+<CheckBox x:Name="punch" Content="Cut this shape out" Margin="0,4"/>
+<TextBlock Text="Move left or right"/><Slider x:Name="moveX" Minimum="-500" Maximum="500"/>
+<TextBlock Text="Move up or down"/><Slider x:Name="moveY" Minimum="-500" Maximum="500"/>
+<TextBlock Text="Piece width"/><Slider x:Name="partSize" Minimum="2" Maximum="500"/>
+<TextBlock Text="Turn"/><Slider x:Name="turn" Minimum="-180" Maximum="180"/>
+<UniformGrid Columns="2" Margin="0,6"><Button x:Name="duplicate" Content="Copy"/><Button x:Name="remove" Content="Remove" Margin="5,0,0,0"/></UniformGrid>
+</StackPanel>
+</StackPanel>
+<StackPanel x:Name="cutTools">
+<Label Content="What should stay?"/>
+<ComboBox x:Name="finish" SelectedIndex="0"><ComboBoxItem>Keep the design</ComboBoxItem><ComboBoxItem>Join overlaps</ComboBoxItem><ComboBoxItem>Cut out of a rectangle</ComboBoxItem><ComboBoxItem>Cut out of a circle</ComboBoxItem><ComboBoxItem>Thicken thin lines</ComboBoxItem></ComboBox>
+<CheckBox x:Name="bridges" Visibility="Collapsed" Content="Keep centers attached" Margin="0,8,0,0"/><TextBlock x:Name="explain" TextWrapping="Wrap" FontSize="13" Foreground="#49635B" Margin="0,6,0,0"/>
+</StackPanel>
+<StackPanel x:Name="bendPanel"><Label Content="Bend the words"/>
+<Slider x:Name="curve" Minimum="-60" Maximum="60" TickFrequency="5" IsSnapToTickEnabled="True"/>
+<Button x:Name="straight" Content="Straighten" Padding="4" Margin="0,3,0,0"/>
+</StackPanel><Label Content="Default color"/><WrapPanel x:Name="colors"/>
+<Label Content="Finished width"/><DockPanel><ComboBox DockPanel.Dock="Right" x:Name="units" Margin="8,0,0,0"><ComboBoxItem>inches</ComboBoxItem><ComboBoxItem>mm</ComboBoxItem></ComboBox><TextBox x:Name="width"/></DockPanel>
+<CheckBox x:Name="mirror" Margin="0,16,0,10" Content="Mirror for iron-on"/>
+<TextBlock TextWrapping="Wrap" Foreground="#536F66" Text="Choose Make this for a supply list, mat placement and step-by-step instructions."/>
+</StackPanel></ScrollViewer></Border>
+<DockPanel x:Name="designPanel" Margin="18,0">
+<DockPanel DockPanel.Dock="Top" Margin="0,0,0,10"><Button x:Name="undo" Content="↶ Undo" Background="White"/><Button x:Name="redo" Content="↷ Redo" Background="White" Margin="6,0"/><TextBlock x:Name="status" TextWrapping="Wrap" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="12"/></DockPanel>
+<ComboBox DockPanel.Dock="Top" x:Name="kitSheets" Margin="0,0,0,10" Visibility="Collapsed"/><Button DockPanel.Dock="Top" x:Name="toggleView" Margin="0,0,0,10" Content="Show cut design"/><ComboBox DockPanel.Dock="Top" x:Name="projects" FontSize="16" Margin="0,0,0,10"/>
+<WrapPanel x:Name="editBar" DockPanel.Dock="Top" HorizontalAlignment="Center" Margin="0,0,0,7">
+<WrapPanel.Resources><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Background" Value="White"/><Setter Property="Padding" Value="9,6"/><Setter Property="Margin" Value="2"/><Setter Property="FontSize" Value="13"/></Style></WrapPanel.Resources>
+<Button x:Name="flipH" Content="↔ Flip" ToolTip="Flip the selected piece left to right"/>
+<Button x:Name="flipV" Content="↕ Flip" ToolTip="Flip the selected piece upside down"/>
+<Button x:Name="negative" Content="◐ Invert" ToolTip="Cut the whole design out of a rectangle. Click again to undo the inversion."/>
+<Button x:Name="copyArt" Content="Copy" ToolTip="Add a movable copy of the selection"/>
+<Button x:Name="dropArt" Content="Delete" ToolTip="Remove the selected object"/>
+<Button x:Name="centerLayer" Content="Center" ToolTip="Center selection on the canvas"/><Button x:Name="fitArt" Content="Fit" ToolTip="Fit all artwork into the window"/>
+</WrapPanel>
+<StackPanel DockPanel.Dock="Top" x:Name="matBar" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,7">
+<TextBlock Text="Canvas" VerticalAlignment="Center" Margin="0,0,8,0"/>
+<TextBox x:Name="matW" Width="58" Padding="4" ToolTip="Canvas width"/><TextBlock Text=" × " VerticalAlignment="Center"/><TextBox x:Name="matH" Width="58" Padding="4" ToolTip="Canvas height"/>
+<ComboBox x:Name="matUnit" SelectedIndex="0" Margin="4,0" Padding="4"><ComboBoxItem>in</ComboBoxItem><ComboBoxItem>mm</ComboBoxItem></ComboBox>
+<CheckBox x:Name="snapGrid" Content="Snap" VerticalAlignment="Center" Margin="4,0,8,0" ToolTip="Snap centers to ¼ inch or 5 mm"/>
+<Button x:Name="applyMat" Content="Apply" Padding="9,4"/>
+</StackPanel>
+<Border DockPanel.Dock="Top" x:Name="fitWarning" Visibility="Collapsed" Background="#FFE2D7" CornerRadius="8" Padding="9" Margin="0,0,0,6">
+<DockPanel><Button DockPanel.Dock="Right" x:Name="fitCut" Padding="8,5" Background="White"/><TextBlock x:Name="fitMessage" TextWrapping="Wrap" Foreground="#922F1E" FontWeight="SemiBold" VerticalAlignment="Center"/></DockPanel></Border>
+<TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" x:Name="tip" Margin="0,0,0,15"/>
+<StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Center"><Button x:Name="scraps" Content="Use a scrap" Margin="0,0,6,0"/><Button x:Name="help" Content="Something went wrong?"/></StackPanel><TextBlock DockPanel.Dock="Bottom" x:Name="info" TextAlignment="Center" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,14,0,5"/>
+<Grid><ContentControl x:Name="mock" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/><Border x:Name="flat" CornerRadius="16" Background="#E6EDE4" Padding="8"><Border Background="White" CornerRadius="9" Padding="0"><Grid><TextBlock Panel.ZIndex="1" IsHitTestVisible="False" x:Name="emptyHint" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Foreground="#536E62" FontSize="19" Text="Drag artwork here or choose ＋ Text."/><Path x:Name="preview" Visibility="Collapsed"/><Canvas x:Name="board" ClipToBounds="True" Background="Transparent" Focusable="True" FocusVisualStyle="{x:Null}"/></Grid></Border></Border></Grid>
+</DockPanel></DockPanel><DockPanel x:Name="browse">
+<DockPanel DockPanel.Dock="Top" Margin="0,0,0,18">
+<StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+<Button x:Name="blank" Background="#FBE5D9" Content="＋  Start blank" Margin="0,0,10,0"/><Button x:Name="browseOpen" Background="White" Content="Open saved project" Margin="0,0,10,0"/>
+<Button x:Name="resume" Background="#20594D" Foreground="White" Content="Go to studio   →"/>
+</StackPanel>
+<StackPanel Orientation="Horizontal"><TextBlock Text="✿" Foreground="#C85F44" FontSize="29"/><TextBlock Text="OpenCut" FontFamily="Georgia" FontSize="29" Margin="9,0,20,0"/><TextBlock Text="PROJECT LIBRARY" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel>
+</DockPanel>
+<Border DockPanel.Dock="Top" Background="#DFEBE1" CornerRadius="16" Padding="22,16">
+<DockPanel>
+<TextBox x:Name="find" DockPanel.Dock="Right" Width="245" VerticalAlignment="Center" ToolTip="Search by words, graphic or project type" Padding="12,10"/>
+<TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Text="Search" Margin="0,0,10,0"/>
+<StackPanel><TextBlock FontFamily="Georgia" FontSize="28" Text="What would you love to make?"/><TextBlock Text="Pick a picture, change the words and make it yours." Margin="0,5,0,0"/></StackPanel>
+</DockPanel></Border>
+<DockPanel DockPanel.Dock="Top" Margin="0,14">
+<Button x:Name="resetFilters" DockPanel.Dock="Right" Background="White" Content="Clear filters"/>
+<Button x:Name="liked" DockPanel.Dock="Right" Content="♡  Favorites" Margin="10,0" Background="White"/>
+<ComboBox x:Name="productFilter" Width="162" Margin="0,0,10,0"/>
+<ComboBox x:Name="themeFilter" Width="165"/>
+<TextBlock x:Name="total" VerticalAlignment="Center" Margin="16,0,0,0"/>
+</DockPanel>
+<ScrollViewer x:Name="scroll" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly"><Canvas x:Name="cards" Background="Transparent" HorizontalAlignment="Left" VerticalAlignment="Top"/></ScrollViewer>
+</DockPanel>
+<Border x:Name="guide" Visibility="Collapsed" Background="#F8F5EF">
+<DockPanel>
+<DockPanel DockPanel.Dock="Top" Margin="0,0,0,18"><Button x:Name="closeGuide" DockPanel.Dock="Right" Content="Back to design" Background="White"/><TextBlock x:Name="guideTitle" FontFamily="Georgia" FontSize="27"/></DockPanel>
+<StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+<Button x:Name="heatLink" Content="Cricut Heat Guide ↗" Margin="0,0,12,0"/><Button x:Name="saveCut" Content="Export SVG" Margin="0,0,20,0" Background="White"/>
+<Button x:Name="previousStep" Content="←   Back" Margin="0,0,8,0"/>
+<Button x:Name="nextStep" Background="#20594D" Foreground="White" Padding="25,11" Content="Next step   →"/>
+</StackPanel>
+<Grid><Grid.ColumnDefinitions><ColumnDefinition Width="1*"/><ColumnDefinition Width="1.06*"/></Grid.ColumnDefinitions>
+<ContentControl x:Name="assemblyView" Visibility="Collapsed" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/><Border x:Name="matPanel" Background="#DEEBE1" Padding="18" CornerRadius="16" Margin="0,0,12,0">
+<DockPanel>
+<TextBlock DockPanel.Dock="Top" HorizontalAlignment="Center" FontWeight="SemiBold" Text="↑   Feed this edge into the rollers first   ↑" Margin="0,0,0,10"/>
+<TextBlock x:Name="matNote" TextWrapping="Wrap" TextAlignment="Center" DockPanel.Dock="Bottom" Margin="0,10,0,0"/>
+<Viewbox><Border Padding="0,65,0,0"><Canvas x:Name="mat" Width="420" Height="440"/></Border></Viewbox>
+</DockPanel></Border>
+<Border Background="White" Padding="24" CornerRadius="16" Grid.Column="1">
+<ScrollViewer HorizontalScrollBarVisibility="Disabled" x:Name="stepsScroll" VerticalScrollBarVisibility="Auto"><StackPanel>
+<TextBlock x:Name="stepCount" Foreground="#AB4B34" FontWeight="SemiBold"/>
+<ProgressBar x:Name="progress" Height="5" Margin="0,12,0,20" Foreground="#327E68"/>
+<TextBlock x:Name="stepTitle" TextWrapping="Wrap" FontFamily="Georgia" FontSize="25"/>
+<TextBlock x:Name="stepBody" TextWrapping="Wrap" FontSize="17" LineHeight="26" Margin="0,14,0,18"/>
+<Border Background="#F8F5EF" CornerRadius="10" Padding="15">
+<StackPanel><TextBlock x:Name="toolList" FontSize="15" TextWrapping="Wrap" LineHeight="23"/><TextBlock x:Name="checkStep" TextWrapping="Wrap" Margin="0,10,0,0" FontWeight="SemiBold"/></StackPanel>
+</Border>
+<TextBlock Margin="0,16,0,0" Foreground="#566D64" TextWrapping="Wrap" Text="You control each step. OpenCut does not monitor the machine. Follow the prompts in Design Space."/>
+</StackPanel></ScrollViewer></Border></Grid></DockPanel></Border>
+</Grid></Window>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
