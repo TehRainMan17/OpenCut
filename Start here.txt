@@ -2,7 +2,10 @@ OpenCut
 Extract the entire folder and open OpenCut.exe on a Windows x64 computer. Keep the Assets folder and runtime files with the application.
 
 THE COLLECTION
-Choose from 23 projects or use Start blank for the full artwork library. Search cup, mitten, cottage or whale for shaped tags. The pen draws the details and the blade cuts the outside and hanging opening. Thread ribbon through the cup handle.
+Choose from 39 projects or use Start blank for the full artwork library. Search cup, mitten, cottage or whale for shaped tags. The pen draws the details and the blade cuts the outside and hanging opening. Thread ribbon through the cup handle.
+
+PAPER AND VINYL STUDIO
+Try Celebration cards for folded designs or Paper gallery for wall art. Each new paper kit includes Assembly.html with pictures of each step when you save cut files. Open it locally in a browser. Vinyl studio and Iron-on studio offer single-color designs for jars, signs, totes and shirts.
 
 CUT AREA
 The 12-inch mat has an 11.5 × 11.5 inch usable area in this build. A smaller canvas limits the available space. Keep the cut inside the dashed line. Red artwork extends outside the cut area. Make and cut exports stay disabled until the design fits. Center design moves the layout together. Resize to fit scales the complete layout. Save project keeps an editable draft.
@@ -60,4 +63,5 @@ Cardstock https://help.cricut.com/hc/en-us/articles/20870548437527
 OpenClipart and Game-icons artwork credits appear in Assets/Graphics.tsv, Assets/Illustration-credits.txt and exported SVG metadata. Preserve the required artist attribution when sharing.
 Simple graphics adapted from Font Awesome Free 6.7.2 by Fonticons, Inc. https://fontawesome.com/ under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 Decorative fonts from https://github.com/google/fonts under the SIL Open Font License. See Assets for license files. Product mockup backgrounds generated with AI.
+
 

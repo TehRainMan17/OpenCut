@@ -27,6 +27,7 @@ partial class Studio{
     }
     int edition;
     List<Sheet> Pattern(int id,Geometry art,string accent,int version=0){
+        if(id>=20)return GalleryPattern(id,art,accent);
         var set=new List<Sheet>();
         const string ivory="#FFF3DC",gold="#EFBD70",sage="#81ACA0";
         void Add(string name,string fill,Geometry shape,Geometry? pen=null)=>set.Add(new(name,fill,shape,pen));
@@ -146,14 +147,14 @@ partial class Studio{
     static Viewbox DisplayKit(List<Sheet> set,int p,int focus=-1){
         var scene=new Canvas{Width=400,Height=400,Background=Paint("#EFE5D7")};
         double tall=set[0].Cut.Bounds.Height;
-        bool folded=p is 12 or 17;
+        bool folded=Folded(p);
         var region=focus>=0?set[focus].Cut.Bounds:new Rect(0,folded?tall/2:0,100,folded?tall/2:tall);
         double factor=325/Math.Max(region.Width,region.Height);
         var panel=new Canvas{Width=region.Width,Height=region.Height,ClipToBounds=folded&&focus<0,RenderTransform=new ScaleTransform(factor,factor)};
         Canvas.SetLeft(panel,200-region.Width*factor/2);Canvas.SetTop(panel,200-region.Height*factor/2);scene.Children.Add(panel);
         void Draw(Geometry data,string fill,bool pen){
             var path=new ShapePath{Data=data,Fill=pen?null:Paint(fill),Stroke=pen?Paint("#20242C"):null,StrokeThickness=pen?.95/factor:0};
-            if(!pen)path.Effect=new DropShadowEffect{BlurRadius=4,Opacity=.32,ShadowDepth=1.6,Direction=290};
+            if(!pen)path.Effect=new DropShadowEffect{BlurRadius=p>=20?1.4:4,Opacity=.28,ShadowDepth=p>=20?.65:1.6,Direction=290};
             Canvas.SetLeft(path,-region.X);Canvas.SetTop(path,-region.Y);panel.Children.Add(path);
         }
         foreach(var s in focus<0?set:new List<Sheet>{set[focus]}){
@@ -169,10 +170,13 @@ partial class Studio{
         Directory.CreateDirectory(dir);
         for(int i=0;i<layers.Count;i++)SheetFile(layers[i],Millimeters()).Save(Path.Combine(dir,$"{i+1:00} {layers[i].Name}.svg"));
         File.WriteAllText(Path.Combine(dir,"Design.opencut"),System.Text.Json.JsonSerializer.Serialize(Current()));
-        File.WriteAllText(Path.Combine(dir,"Read first.txt"),"Open Design.opencut in OpenCut and choose Make this. Import one SVG at a time in number order. The final SVG needs Draw > Pen on the dark artwork and Attach to its Basic Cut layer. Check every size before cutting.");
+        if(product>=20)File.WriteAllText(Path.Combine(dir,"Assembly.html"),AssemblyGuide());
+        File.WriteAllText(Path.Combine(dir,"Read first.txt"),(product>=20?"Open Assembly.html for illustrated placement steps. ":"")+"Open Design.opencut in OpenCut and choose Make this. Import one SVG at a time in number order. The final SVG needs Draw > Pen on the dark artwork and Attach to its Basic Cut layer. Check every size before cutting.");
         MessageBox.Show(this,"Your files are in "+dir+"\n\nUse Make this to follow each sheet in order.","Project saved");
     }
 }
+
+
 
 
 

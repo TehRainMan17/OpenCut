@@ -10,7 +10,7 @@ using PathShape=System.Windows.Shapes.Path;
 
 partial class Studio {
     record Item(string Name,int Recipe,double Width,double X,double Y,double Area,string Hint);
-    readonly Item[] items={
+    readonly Item[] items=new Item[]{
         new("Tote bag",6,8,50,61,51,"Measure a flat area below the handles. Use a heat-compatible cotton bag."),
         new("Mug",1,3,45,55,41,"Measure the smooth outside below the rim, away from the handle."),
         new("Ornament",0,2.5,50,54,47,"Measure the flat face of a smooth, sealed ornament."),
@@ -31,7 +31,7 @@ partial class Studio {
         new("Table place card",11,4,0,0,0,"Table place card • Choose a base color and edit the pen artwork. Width sets the assembled piece."),
         new("Slide-in photo frame",11,6,0,0,0,"Slide-in photo frame • Choose a base color and edit the pen artwork. Width sets the assembled piece."),
         new("Door hanger",11,3.5,0,0,0,"Door hanger • Choose a base color and edit the pen artwork. Width sets the assembled piece.")
-    };
+    }.Concat(paperSeries.Select(m=>new Item(m.Product,11,m.Inches,0,0,0,m.Product+" • Change the pen artwork and accent color. Width sets the assembled piece."))).ToArray();
     record Idea(string Theme,Design Design){
         public string Key=>Design.Product+"-"+Design.Words;
     }
@@ -77,6 +77,7 @@ partial class Studio {
         Feature(11,"Paper landscapes","City lights","star","Righteous","#303858",19,1);
         Feature(15,"Winter keepsakes","Peace","dove","Courgette","#335A48",62);
         Feature(19,"Reading nook","Quiet please","clip/320867","Courgette","#544161",92);
+        AddPaperSeries();AddVinylSeries();
         if(File.Exists(favoritesFile))Attempt(()=>favorites=File.ReadAllLines(favoritesFile).ToHashSet());
         productFilter.ItemsSource=new[]{"All projects"}.Concat(items.Select(x=>x.Name));
         themeFilter.ItemsSource=new[]{"All collections"}.Concat(ideas.Select(x=>x.Theme).Distinct().Order());
@@ -136,7 +137,7 @@ partial class Studio {
         filtered=ideas.Where(i=>(!onlyLiked||favorites.Contains(i.Key))&&
             (productFilter.SelectedIndex==0||i.Design.Product==productFilter.SelectedIndex-1)&&
             (themeFilter.SelectedIndex==0||i.Theme==(string)themeFilter.SelectedItem)&&
-            $"{i.Theme} {i.Design.Words} {i.Design.Icon} {i.Design.Tag} {drawings[i.Design.Icon].Search} {items[i.Design.Product].Name} {(i.Design.Product==8?"pen draw cut cardstock":"")}".Contains(find.Text.Trim(),StringComparison.OrdinalIgnoreCase)).ToList();
+            $"{i.Theme} {i.Design.Words} {i.Design.Icon} {i.Design.Tag} {drawings.GetValueOrDefault(i.Design.Icon)?.Search} {items[i.Design.Product].Name} {(i.Design.Product==8?"pen draw cut cardstock":"")}".Contains(find.Text.Trim(),StringComparison.OrdinalIgnoreCase)).ToList();
         liked.Content=onlyLiked?"♥  Favorites":"♡  Favorites";
         total.Text=filtered.Count==0?"No matches. Try clearing filters.":$"{filtered.Count} project{(filtered.Count==1?"":"s")}";
         cards.Children.Clear();shown.Clear();if(reset)scroll.ScrollToTop();ProjectRows();
@@ -196,6 +197,9 @@ partial class Studio {
         editor.Visibility=Visibility.Collapsed;browse.Visibility=Visibility.Visible;
     }
 }
+
+
+
 
 
 

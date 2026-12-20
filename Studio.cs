@@ -140,6 +140,7 @@ partial class Studio:Window {
         bool a=!art.Bounds.IsEmpty&&art.Bounds.Width>0,t=!letters.Bounds.IsEmpty&&letters.Bounds.Width>0;
         if(!a&&d.Image!=null)return null;
         if(!a&&!t)return null;
+        if(d.Edition is >=2 and <=5&&a&&d.Image==null&&d.Vector==null)art=Emblem(d.Edition,art);
         double aw=!a?0:!t?1000:10*d.Size,ah=a?aw*art.Bounds.Height/art.Bounds.Width:0;
         double tw=t?1000:0,th=t?tw*letters.Bounds.Height/letters.Bounds.Width:0;
         double gap=a&&t?55:0;
@@ -243,8 +244,11 @@ partial class Studio:Window {
         try{
             var app=new Application();
             var window=new Studio();
-            if(args.Contains("--collection")){window.ProofCollection(true);window.ProofCollection(false);window.TestLibrary();}else if(args.Contains("--review"))window.ReviewAll();else if(args.Contains("--test"))window.Test();else {window.InitHistory();app.Run(window);}
+            if(args.Contains("--project-pack"))window.ProjectPack();else if(args.Contains("--collection")){window.ProofCollection(true);window.ProofCollection(false);window.ProofCollection(false,true);window.TestLibrary();}else if(args.Contains("--review"))window.ReviewAll();else if(args.Contains("--test"))window.Test();else {window.InitHistory();app.Run(window);}
             return 0;
         }catch(Exception e){Console.Error.WriteLine(e);return 1;}
     }
 }
+
+
+

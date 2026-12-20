@@ -60,7 +60,18 @@ partial class Studio{
             LoadDesign(idea.Design);
             StartGuide();
             Check(steps.Count>=16&&saveCut.IsEnabled,idea.Key);
+            if(product>=20){
+                var guidePage=AssemblyGuide();
+                Check(guidePage.Split("<article>").Length==layers.Count+1,idea.Key+" assembly steps");
+                Check(layers.Last().Pen!=null,idea.Key+" pen layer");
+                Check(guidePage.Contains("Pen + cut"),idea.Key+" guide operation");
+            }
             foreach(var s in layers){
+                if(product>=20){
+                    var region=layers[0].Cut.Bounds;region.Inflate(.01,.01);
+                    Check(region.Contains(s.Cut.Bounds),idea.Key+" backing "+s.Name);
+                    if(s.Pen!=null)Check(s.Cut.FillContainsWithDetail(s.Pen)==IntersectionDetail.FullyContains,idea.Key+" pen outside contour");
+                }
                 Check(SolidCount(Rings(s.Cut))==1,idea.Key+" loose piece on "+s.Name);
                 var file=SheetFile(s,Millimeters());
                 var paths=file.Root!.Elements().Where(e=>e.Name.LocalName=="path").ToArray();
@@ -75,7 +86,7 @@ partial class Studio{
             for(step=0;step<steps.Count;step++)RenderStep();
             ExitGuide();
         }
-        Check(files==37,"Sheet count "+files);
+        Check(files==131,"Sheet count "+files);
         LoadDesign(ideas[0].Design);EnterStudio();Snapshot("workshop.png");
         StartGuide();step=steps.Count-6;RenderStep();Snapshot("paper-guide.png");ExitGuide();
         NewBlank();Check(svg==null,"Blank");
@@ -131,6 +142,10 @@ partial class Studio{
         library.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     }
 }
+
+
+
+
 
 
 

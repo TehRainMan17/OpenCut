@@ -12,7 +12,7 @@ partial class Studio{
         mock.Content=DisplayKit(layers,product,i);
         var b=layers[Math.Max(0,i)].Cut.Bounds;
         double inch=Millimeters()/2540;
-        info.Text=i<0?$"{layers.Count} sheets   •   {inch*b.Width:0.##} × {inch*b.Height/(product is 12 or 17?2:1):0.##} in finished":
+        info.Text=i<0?$"{layers.Count} sheets   •   {inch*b.Width:0.##} × {inch*b.Height/(Folded(product)?2:1):0.##} in finished":
             $"{inch*b.Width:0.##} × {inch*b.Height:0.##} in   •   "+(layers[i].Pen==null?"Cut only":"Pen + cut");
     }
     readonly System.Collections.Generic.List<int> sheetAt=new();
@@ -33,7 +33,9 @@ partial class Studio{
         }
         string extras=product switch{
             9 or 10 or 11=>"Narrow foam tape and a deep frame that fits your square.",
-            12 or 17=>"A ruler and a bone folder for the middle fold.",
+            12 or 17 or >=20 and <=23=>"A ruler and a bone folder for the middle fold.",
+            31=>"Ribbon or cotton cord for the two hanging holes.",
+            >=24=>"A frame or backing board. Optional foam tape for depth.",
             13 or 14 or 15=>"Ribbon or twine for hanging.",
             16=>"A gift card and thin double-sided tape.",
             18=>"A trimmed photo and narrow foam tape.",
@@ -42,7 +44,7 @@ partial class Studio{
         Add("Gather the paper and tools",$"You’ll cut {layers.Count} sheets, one at a time. Use smooth 80 lb cardstock, a green 12 × 12 in StandardGrip mat, paper glue and a black Cricut 0.4 mm pen. "+extras+
             "\n\nSuggested order (colors can change)\n"+string.Join("\n",layers.Select((s,i)=>$"{i+1}. {s.Name}   •   {ColorName(s.Fill)}")),
             product switch{16=>$"Insert measures {82*inch:0.##} × {113*inch:0.##} in. Check the gift card fits before cutting.",19=>$"Opening diameter is {66*inch:0.##} in. Check the knob first.",18=>$"Plan a photo about {86*inch:0.##} × {79*inch:0.##} in.",_=>"Check the finished size. Test intricate details on a scrap first."});
-        Add("Save the numbered files","Choose Save cut files below. Pick a folder on your PC. Open the new project folder inside it. The SVGs are numbered in cutting order.\n\nOpen Design Space, select Maker 4 and start a new canvas. Sign in and connect to the internet to upload if needed.","Import one SVG at a time so each sheet keeps its size.");
+        Add("Save the numbered files","Choose Save cut files below. Pick a folder on your PC. Open the new project folder inside it. The SVGs are numbered in cutting order.\n\nOpen Design Space, select Maker 4 and start a new canvas. Sign in and connect to the internet to upload if needed.",product>=20?"Open Assembly.html for a picture of each placement. Import only the numbered SVGs.":"Import one SVG at a time so each sheet keeps its size.");
         for(int i=0;i<layers.Count;i++){
             page=i;var s=layers[i];var b=s.Cut.Bounds;bool pen=s.Pen!=null;
             Add($"Sheet {i+1}   /   {s.Name}",(i>0?"Start a fresh canvas so the previous sheet won’t cut again. ":"")+
@@ -59,6 +61,9 @@ partial class Studio{
         }
         page=-1;
         string[] assembly=product switch{
+            >=20=>new[]{Folded(product)?$"Place the long base face down. Crease across its middle at {inch*100:0.###} inches. Fold it with the hinge at the top. Arrange the pieces on the outside front.":"Place the backing flat and dry-fit the pieces in numbered order. Use the finished arrangement to check orientation and spacing.",
+                paperSeries[product-20].Instructions,
+                Folded(product)?"Keep glue clear of the fold. Let the front dry flat before opening the card to write inside.":"Apply a thin coat of glue to the solid areas, working from the backing to the front. Leave the finished piece flat to dry."},
             9 or 10 or 11=>new[]{"Lay the sky flat. Dry-fit the horizon above it, then the darker foreground. Keep the straight ground edges at the bottom. Confirm you can see the sky through both openings.","Put narrow foam strips behind the solid border and land of the horizon. Keep tape out of open windows. Align corners and press onto the sky. Repeat for the foreground.","Glue the caption near the lower center. Let it set flat. Fit the stack inside the deep frame without crushing the spacers."},
             12 or 17=>new[]{$"Lay the long base face down vertically. Measure {layers[0].Cut.Bounds.Height*inch/2:0.###} inches from either short end. Use a ruler and bone folder to crease straight across the middle. Fold in half.", "Turn the folded base so the crease is at the top. Center the gold panel on the outside front. Glue it down, then center the pen panel on top.",product==12?"Open from the bottom and write your note inside.":"Stand the tent with the folded edge up and spread the two bottom edges until stable."},
             13=>new[]{"Match the points at the bottom. Glue the gold inset below the two holes. Center the cream shield on top.","Thread twine through the two holes, running the middle length behind the pennant. Tie a loop and hang."},
@@ -71,7 +76,7 @@ partial class Studio{
         for(int j=0;j<assembly.Length;j++)Add($"Assemble   /   {j+1} of {assembly.Length}",assembly[j],j==assembly.Length-1?"Your project is ready. Keep the editable file for next time.":"Check alignment before moving on.");
         RenderStep();
     }
-    static string ColorName(string hex)=>hex switch{"#FFF3DC"=>"cream","#EFBD70"=>"gold","#81ACA0"=>"sage","#20594D"=>"pine","#853448"=>"berry","#1E344D"=>"navy","#80402D"=>"rust","#332736"=>"plum","#294938"=>"forest",_=>"accent"};
+    static string ColorName(string hex)=>hex switch{"#143D3B"=>"deep pine","#943A59"=>"mulberry","#22475A"=>"slate blue","#263456"=>"midnight","#222E3A"=>"charcoal","#873F3A"=>"brick","#194E59"=>"petrol","#15394A"=>"ink blue","#193C59"=>"marine","#252F43"=>"midnight blue","#302E52"=>"indigo","#F7D6C4"=>"blush","#F9D7C5"=>"peach","#387361"=>"leaf green","#87BDAC"=>"mint","#E99498"=>"rose","#BF4453"=>"coral","#ED753E"=>"tangerine","#223A56"=>"deep blue","#327F92"=>"lagoon","#A2D4D3"=>"aqua","#988BC2"=>"lilac","#CD6049"=>"clay","#FFF3DC"=>"cream","#EFBD70"=>"gold","#81ACA0"=>"sage","#20594D"=>"pine","#853448"=>"berry","#1E344D"=>"navy","#80402D"=>"rust","#332736"=>"plum","#294938"=>"forest",_=>"accent"};
     void ShowSheet(){
         int i=sheetAt[step];bool assembling=i<0;
         assemblyView.Visibility=assembling?Visibility.Visible:Visibility.Collapsed;
@@ -94,4 +99,7 @@ partial class Studio{
         Show(s.Cut,false);if(s.Pen!=null)Show(s.Pen,true);
     }
 }
+
+
+
 

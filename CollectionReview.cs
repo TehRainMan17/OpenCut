@@ -8,9 +8,9 @@ using System.Text.Json;
 using System.Globalization;
 
 partial class Studio{
-    void ProofCollection(bool tags){
-        var list=ideas.Where(i=>!tags||i.Design.Product==8).ToArray();
-        int side=tags?350:204,columns=tags?4:6;
+    void ProofCollection(bool tags,bool recent=false){
+        var list=ideas.Where(i=>recent?i.Design.Product>=20||i.Design.Edition>=2:!tags||i.Design.Product==8).ToArray();
+        int side=recent?272:tags?350:240,columns=recent?4:tags?4:5;
         var paper=new DrawingVisual();
         using(var dc=paper.RenderOpen()){
             dc.DrawRectangle(Paint("#FAF6EF"),null,new Rect(0,0,columns*side,(side+27)*Math.Ceiling(list.Length/(double)columns)));
@@ -28,7 +28,29 @@ partial class Studio{
         }
         var bitmap=new RenderTargetBitmap(columns*side,(side+27)*((list.Length+columns-1)/columns),96,96,PixelFormats.Pbgra32);
         bitmap.Render(paper);var enc=new PngBitmapEncoder();enc.Frames.Add(BitmapFrame.Create(bitmap));
-        using var stream=File.Create(tags?"gift-tags.png":"collection.png");enc.Save(stream);
+        using var stream=File.Create(recent?"new-projects.png":tags?"gift-tags.png":"collection.png");enc.Save(stream);
+    }
+    void ProjectPack(){
+        using var file=new System.IO.Compression.ZipArchive(File.Create("OpenCut-Project-Pack.zip"),System.IO.Compression.ZipArchiveMode.Create);
+        void Write(string name,string text){
+            using var stream=file.CreateEntry(name).Open();
+            using var writer=new StreamWriter(stream);
+            writer.Write(text);
+        }
+        foreach(var idea in ideas.Where(i=>i.Design.Product>=20||i.Design.Edition>=2)){
+            LoadDesign(idea.Design);
+            if(!Inside())throw new Exception("Project too large: "+idea.Key);
+            var folder=idea.Theme+"/"+idea.Design.Words.TrimEnd('!')+"/";
+            Write(folder+"Design.opencut",JsonSerializer.Serialize(Current()));
+            if(Kit){
+                for(int i=0;i<layers.Count;i++)Write(folder+$"{i+1:00} {layers[i].Name}.svg",SheetFile(layers[i],Millimeters()).ToString());
+                Write(folder+"Assembly.html",AssemblyGuide());
+            }else{
+                Write(folder+"Design.svg",svg!.ToString());
+                Write(folder+"Read first.txt",items[product].Name+" • "+items[product].Hint+"\n"+(product is 0 or 4?"Iron-on. This file reads normally. Mirror once in Design Space.":"Adhesive vinyl. Keep Mirror off.")+"\nOpen Design.opencut and choose Make this for sizing, materials and placement.\n"+Credit());
+            }
+        }
+        Write("Start here.txt","Open the folder for your project. Open Design.opencut in OpenCut to edit the words and size or choose Make this for the full guide. For the paper projects, open Assembly.html in a browser and import the numbered SVGs separately. Only the lettering SVG needs a pen. The included files use the default sizes. If you edit a design, export fresh files before making it.");
     }
     void CheckTag(){
         var paths=svg!.Root!.Elements().Where(e=>e.Name.LocalName=="path").ToArray();
@@ -44,5 +66,10 @@ partial class Studio{
         }
     }
 }
+
+
+
+
+
 
 
