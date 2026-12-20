@@ -182,8 +182,9 @@ partial class Studio {
                     status.Text="If enrolled, check your email. Enter the code and a new password below.";
                 });
             }
-            Field((recover?"New password":"Password")+" • 15–128 characters",password);
+            Field(recover?"New password":"Password",password);
             if(create||recover){
+                panel.Children.Add(PasswordChecklist(password));
                 Field(create?"Signup code • paste all 43 characters":"Password reset code",code);
                 if(create)panel.Children.Add(notify);
             }
@@ -195,8 +196,10 @@ partial class Studio {
                     if(sentTo!=null&&sentTo!=Address())
                         Invalid(email,"Use the address that received this code or request a code for the new address.");
                 }
-                if(password.Password.Length is <15 or >128)
-                    Invalid(password,"Your password must be 15–128 characters long.");
+                if(create||recover){
+                    var missing=Array.IndexOf(PasswordChecks(password.Password),false);
+                    if(missing>=0)Invalid(password,"Password requirement missing — "+PasswordLabels[missing]+".");
+                }else if(password.Password.Length is 0 or >128)Invalid(password,"Enter your existing password.");
                 var cleanCode=CleanCode(code.Password);
                 if((create||recover)&&!Regex.IsMatch(cleanCode,@"\A[A-Za-z0-9_-]{43}\z"))
                     Invalid(code,"Paste the full 43-character code from your email, without the surrounding text.");

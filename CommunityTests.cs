@@ -54,12 +54,19 @@ partial class Studio {
         Click("Create account");
         if(!status.Text.Contains("3–24")||form.Children.OfType<TextBlock>().Count(t=>t.Visibility==Visibility.Visible&&t.FontWeight==FontWeights.SemiBold)<4)
             throw new Exception("Missing inline errors");
-        var credentials=new{name="desktop_test",password=Guid.NewGuid().ToString("N"),invite=""};
+        var credentials=new{name="desktop_test",password="Qx7!"+System.Security.Cryptography.RandomNumberGenerator.GetInt32(10000,100000),invite=""};
         fields[0].Text="Desktop_Test";
         fields[1].Text="DESKTOP@example.com";
         secrets[0].Password="short";
         Click("Create account");
-        if(!status.Text.Contains("15–128"))throw new Exception("Missing password feedback");
+        if(!status.Text.Contains("9–128"))throw new Exception("Missing password feedback");
+        var rules=form.Children.OfType<System.Windows.Controls.Primitives.UniformGrid>().Single().Children.Cast<TextBlock>().ToArray();
+        secrets[0].Password="MyPassword7!";
+        if(!rules[5].Text.StartsWith("✗"))throw new Exception("Word check missing");
+        secrets[0].Password=credentials.password;
+        if(rules.Length!=6||rules.Any(r=>!r.Text.StartsWith("✓")))throw new Exception("Incomplete live checklist");
+        secrets[0].Password=credentials.password.Replace("!"," ");
+        if(!rules[4].Text.StartsWith("✗"))throw new Exception("Missing live symbol feedback");
         secrets[0].Password=credentials.password;
         Click("Send signup code");
         if(!status.Text.Contains("inbox"))throw new Exception(status.Text);
