@@ -52,7 +52,7 @@ record Photo(int Width,int Height,byte[] Pixels){
         var result=Contours(threshold,light,isolate,smooth);
         result.Freeze();last=key;return cached=result;
     }
-    Geometry Contours(double threshold,bool light,bool isolate,int smooth){
+    internal Geometry Contours(double threshold,bool light,bool isolate,int smooth,sbyte[]? edits=null){
         int stride=Width+2;
         var mask=new bool[stride*(Height+2)];
         for(int y=1;y<=Height;y++)
@@ -71,6 +71,7 @@ record Photo(int Width,int Height,byte[] Pixels){
             for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++)
                 if(mask[p+j*stride+i]) hits++;
             clean[p]=smooth==2?hits>=5:mask[p]&&hits>=2;
+            if(edits!=null&&edits[p]!=0)clean[p]=edits[p]>0;
         }
         // Walk exposed pixel edges clockwise around ink, keeping holes.
         var edges=new Dictionary<int,List<int>>();
@@ -97,7 +98,15 @@ record Photo(int Width,int Height,byte[] Pixels){
                     p=list[^1]; list.RemoveAt(list.Count-1);
                 }while(p!=start);
 
-                if(ring.Count<(smooth==2?14:8))continue;
+                if(ring.Count<(smooth==2?14:8)){
+                    if(edits==null||!ring.Any(pt=>{
+                        int i=(int)pt.Y*stride+(int)pt.X;
+                        return edits[i]!=0||edits[i-1]!=0||edits[i-stride]!=0||edits[i-stride-1]!=0;
+                    }))continue;
+                    ctx.BeginFigure(ring[0],true,true);
+                    ctx.PolyLineTo(ring.Skip(1).ToArray(),true,false);
+                    continue;
+                }
                 FitRing(ctx,ring,smooth);
             }
         }
@@ -159,3 +168,4 @@ record Photo(int Width,int Height,byte[] Pixels){
         }
     }
 }
+

@@ -25,7 +25,7 @@ IMPORT
 Import SVG accepts filled paths, rectangles, ellipses, circles, polygons and simple transformed groups. Expand fonts, strokes and effects to plain filled paths first. Multi-part SVGs start grouped. Ungroup to edit their layers.
 
 PHOTO TRACE
-Use Trace a photo or sketch. Compare the original, overlay and vector. Drag in Vector or Overlay to erase marks or restore the source. Lock in vector adds the result. In Start blank it is a normal layer with Cut this shape out and Combine. On a template it replaces the main illustration. Edit trace reopens the source until you combine or flatten the layer.
+Use Trace a photo or sketch. Compare the original, overlay and vector. In Vector or Overlay, Brush adds new ink anywhere, Erase removes ink, and Restore returns the area to the original trace. Lock in vector adds the result. In Start blank it is a normal layer with Cut this shape out and Combine. On a template it replaces the main illustration. Edit trace reopens the source until you combine or flatten the layer.
 This project only is the default. Also save to My artwork stores the titled vector locally under %LOCALAPPDATA%\OpenCut\My artwork. Find it in the artwork category menu. The original image stays in the editable project and autosave.
 Use a clean, high contrast image. Smooth curves fits cubic curves to edges. Choose Fine detail for small features or Reduce noise for speckled photos. Adjust the threshold and inspect holes and thin lines at high zoom. Use Export SVG with a standalone trace and Keep the design or Join overlaps to retain cubic curves. Combining, stamping and mat layout may convert curves into short line segments.
 
@@ -60,3 +60,4 @@ Cardstock https://help.cricut.com/hc/en-us/articles/20870548437527
 OpenClipart and Game-icons artwork credits appear in Assets/Graphics.tsv, Assets/Illustration-credits.txt and exported SVG metadata. Preserve the required artist attribution when sharing.
 Simple graphics adapted from Font Awesome Free 6.7.2 by Fonticons, Inc. https://fontawesome.com/ under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 Decorative fonts from https://github.com/google/fonts under the SIL Open Font License. See Assets for license files. Product mockup backgrounds generated with AI.
+

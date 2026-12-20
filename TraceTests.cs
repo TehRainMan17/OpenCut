@@ -21,6 +21,14 @@ partial class Studio{
         if(shape.FillContains(new Point(14,19))||!shape.FillContains(new Point(90,90)))throw new Exception("Erase");
         var restored=recipe with{Strokes=recipe.Strokes.Append(recipe.Strokes[0] with{Restore=true}).ToArray()};
         if(!restored.Render().FillContains(new Point(14,19)))throw new Exception("Restore");
+        var add=new TraceStroke(false,8,new[]{new Point(90,8),new Point(90,45)},true);
+        var painted=recipe with{Strokes=recipe.Strokes.Append(add).ToArray()};
+        var spot=new Point(91,18);
+        if(shape.FillContains(spot)||!painted.Render().FillContains(spot))throw new Exception("Brush adds ink");
+        if(!(painted with{Mode=2,Isolate=true}).Render().FillContains(spot))throw new Exception("Brush survives cleanup");
+        var reset=painted with{Strokes=painted.Strokes.Append(add with{Restore=true,Add=false}).ToArray()};
+        if(reset.Render().FillContains(spot))throw new Exception("Restore painted background");
+        recipe=painted;
         string data="";
         if(!IsVisible){Opacity=0;ShowInTaskbar=false;Show();}
         var popup=new TraceEditor(this,recipe,"Test circle",(name,path,state,save)=>{
@@ -52,7 +60,7 @@ partial class Studio{
         CommitTrace(new Piece("Test circle",data,0,0,40,0,false,Curves:true,Trace:recipe));
         if(!svg!.Root!.Elements().Last().Attribute("d")!.Value.Contains("C")||!punch.IsEnabled||selected!=0)throw new Exception("Trace layer");
         LoadDesign(JsonSerializer.Deserialize<Design>(JsonSerializer.Serialize(Current()))!);
-        if(parts[0].Trace!.Render().FillContains(new Point(14,19)))throw new Exception("Trace source round trip");
+        if(!parts[0].Trace!.Render().FillContains(spot)||parts[0].Trace!.Render().FillContains(new Point(14,19)))throw new Exception("Trace source round trip");
         AddPiece("Base",Box(0,0,100,100));SelectObject(0);
         parts=parts.ToArray();parts[1]=parts[1] with{Width=130};Refresh();
         punch.IsChecked=true;Modify();
@@ -72,3 +80,4 @@ partial class Studio{
         NewBlank();
     }
 }
+

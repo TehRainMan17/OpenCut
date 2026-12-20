@@ -9,19 +9,20 @@ using System.Threading.Tasks;
 using System.Windows.Threading;
 using System.Globalization;
 
-record TraceStroke(bool Restore,double Diameter,Point[] Points);
+record TraceStroke(bool Restore,double Diameter,Point[] Points,bool Add=false);
 record TraceSource(Photo Image,int Level,bool Light,bool Isolate,int Mode,TraceStroke[] Strokes){
     public Geometry Render(){
         int w=Image.Width,h=Image.Height;
         if(w<1||h<1||w>1536||h>1536||Image.Pixels.Length!=w*h*4)throw new FormatException("Invalid source image.");
-        var pixels=Image.Pixels.ToArray();
+        int stride=w+2;
+        var edits=new sbyte[stride*(h+2)];
         foreach(var stroke in Strokes){
             double r=stroke.Diameter/2;
             void Dab(Point c){
                 for(int y=Math.Max(0,(int)(c.Y-r));y<Math.Min(h,c.Y+r);y++)
                 for(int x=Math.Max(0,(int)(c.X-r));x<Math.Min(w,c.X+r);x++){
                     if((new Point(x+.5,y+.5)-c).LengthSquared>r*r)continue;
-                    int i=(y*w+x)*4+3;pixels[i]=stroke.Restore?Image.Pixels[i]:(byte)0;
+                    edits[(y+1)*stride+x+1]=stroke.Restore?(sbyte)0:stroke.Add?(sbyte)1:(sbyte)-1;
                 }
             }
             if(stroke.Points.Length==0)continue;
@@ -32,7 +33,8 @@ record TraceSource(Photo Image,int Level,bool Light,bool Isolate,int Mode,TraceS
                 prev=p;
             }
         }
-        return new Photo(w,h,pixels).Trace(Level,Light,Isolate,Mode);
+        var result=Image.Contours(Level,Light,Isolate,Mode,edits);
+        result.Freeze();return result;
     }
 }
 
@@ -75,13 +77,13 @@ partial class TraceEditor:Window{
         stage.MouseLeave+=(_,_)=>ring.Visibility=Visibility.Hidden;
         stage.MouseLeftButtonDown+=(_,e)=>{
             if(view.SelectedIndex==1)return;
-            stage.CaptureMouse();trail.Stroke=erase.IsChecked==true?Brushes.Coral:Brushes.SkyBlue;
+            stage.CaptureMouse();trail.Stroke=erase.IsChecked==true?Brushes.Coral:paintInk.IsChecked==true?vector.Fill:Brushes.SkyBlue;
             trail.StrokeThickness=brush.Value;trail.Points.Add(e.GetPosition(stage));commit.IsEnabled=false;
         };
         stage.MouseLeftButtonUp+=(_,e)=>{
             if(!stage.IsMouseCaptured||trail.Points.Count==0)return;
             trail.Points.Add(e.GetPosition(stage));
-            edits.Add(new(restore.IsChecked==true,brush.Value,trail.Points.ToArray()));
+            edits.Add(new(restore.IsChecked==true,brush.Value,trail.Points.ToArray(),paintInk.IsChecked==true));
             stage.ReleaseMouseCapture();Schedule();
         };
         stage.LostMouseCapture+=(_,_)=>{trail.Points.Clear();Validate();};
@@ -116,7 +118,7 @@ partial class TraceEditor:Window{
     }
     void Validate(){
         commit.IsEnabled=ready!=null&&(save.IsChecked!=true||!string.IsNullOrWhiteSpace(titleBox.Text));
-        if(ready!=null)message.Text=!commit.IsEnabled?"Enter a title for My artwork.":"Drag to erase or restore. The finished vector stays movable.";
+        if(ready!=null)message.Text=!commit.IsEnabled?"Enter a title for My artwork.":"Brush adds ink. Restore returns the area to its original trace.";
     }
     void Schedule(){
         revision++;ready=null;Validate();timer.Stop();timer.Start();
@@ -139,3 +141,4 @@ partial class TraceEditor:Window{
         finally{running=false;}
     }
 }
+
