@@ -31,7 +31,7 @@ partial class Studio {
         new("Table place card",11,4,0,0,0,"Table place card • Choose a base color and edit the pen artwork. Width sets the assembled piece."),
         new("Slide-in photo frame",11,6,0,0,0,"Slide-in photo frame • Choose a base color and edit the pen artwork. Width sets the assembled piece."),
         new("Door hanger",11,3.5,0,0,0,"Door hanger • Choose a base color and edit the pen artwork. Width sets the assembled piece.")
-    }.Concat(paperSeries.Select(m=>new Item(m.Product,11,m.Inches,0,0,0,m.Product+" • Change the pen artwork and accent color. Width sets the assembled piece."))).ToArray();
+    }.Concat(paperSeries.Select(m=>new Item(m.Product,11,m.Inches,0,0,0,m.Product+" • Change the pen artwork and accent color. Width sets the assembled piece."))).Concat(forms.Select(f=>new Item(f.Name,11,f.Width,0,0,0,f.Method))).ToArray();
     record Idea(string Theme,Design Design){
         public string Key=>Design.Product+"-"+Design.Words;
     }
@@ -77,7 +77,7 @@ partial class Studio {
         Feature(11,"Paper landscapes","City lights","star","Righteous","#303858",19,1);
         Feature(15,"Winter keepsakes","Peace","dove","Courgette","#335A48",62);
         Feature(19,"Reading nook","Quiet please","clip/320867","Courgette","#544161",92);
-        AddPaperSeries();AddVinylSeries();
+        AddPaperSeries();AddVinylSeries();AddSceneLibrary();
         if(File.Exists(favoritesFile))Attempt(()=>favorites=File.ReadAllLines(favoritesFile).ToHashSet());
         productFilter.ItemsSource=new[]{"All projects"}.Concat(items.Select(x=>x.Name));
         themeFilter.ItemsSource=new[]{"All collections"}.Concat(ideas.Select(x=>x.Theme).Distinct().Order());
@@ -197,6 +197,7 @@ partial class Studio {
         editor.Visibility=Visibility.Collapsed;browse.Visibility=Visibility.Visible;
     }
 }
+
 
 
 

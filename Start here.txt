@@ -2,7 +2,7 @@ OpenCut
 Extract the entire folder and open OpenCut.exe on a Windows x64 computer. Keep the Assets folder and runtime files with the application.
 
 THE COLLECTION
-Choose from 39 projects or use Start blank for the full artwork library. Search cup, mitten, cottage or whale for shaped tags. The pen draws the details and the blade cuts the outside and hanging opening. Thread ribbon through the cup handle.
+Choose from 200 projects or use Start blank for the full artwork library. Search cup, mitten, cottage or whale for shaped tags. The pen draws the details and the blade cuts the outside and hanging opening. Thread ribbon through the cup handle.
 
 PAPER AND VINYL STUDIO
 Try Celebration cards for folded designs or Paper gallery for wall art. Each new paper kit includes Assembly.html with pictures of each step when you save cut files. Open it locally in a browser. Vinyl studio and Iron-on studio offer single-color designs for jars, signs, totes and shirts.
@@ -45,7 +45,7 @@ Use a scrap compares upright and rotated rows of identical copies, up to 100. It
 Trace a photo or sketch works best with bold shapes and clean backgrounds. Remove plain background samples the upper-left pixel. Check intricate designs, especially small lettering. Make a test cut before committing valuable material.
 
 YOUR FIRST PAPER PROJECT
-Choose Paper landscapes from the collections. Try Alpine dawn. Edit the words and graphic. View each paper layer in the menu above the preview. Choose Make this and Save cut files to create numbered SVGs, an editable project and a guide note. Import each SVG separately. For the final sheet, choose Draw > Pen for the dark art only and Attach it to the Basic Cut shape. Pen lettering is outlined. Follow the steps through assembly. Folds are made by hand. Check size, placement, operation and tool choices before cutting.
+Choose Paper landscapes from the collections. Try Alpine dawn. Edit the words and graphic. View each paper layer in the menu above the preview. Choose Make this and Save cut files to create numbered SVGs, an editable project and a guide note. Import each SVG separately. For each sheet marked Pen + cut, choose Draw > Pen for the dark art only and Attach it to the Basic Cut shape. Pen lettering is outlined. Follow the steps through assembly. Folds are made by hand. Check size, placement, operation and tool choices before cutting.
 
 YOUR FILES
 Save project keeps an editable .opencut file. The most recent valid design and favorite lists are stored in %LOCALAPPDATA%\OpenCut. A project or recovery file can contain a small copy of your photo. Designs using additional Windows fonts require those fonts on the other PC.
@@ -63,5 +63,7 @@ Cardstock https://help.cricut.com/hc/en-us/articles/20870548437527
 OpenClipart and Game-icons artwork credits appear in Assets/Graphics.tsv, Assets/Illustration-credits.txt and exported SVG metadata. Preserve the required artist attribution when sharing.
 Simple graphics adapted from Font Awesome Free 6.7.2 by Fonticons, Inc. https://fontawesome.com/ under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 Decorative fonts from https://github.com/google/fonts under the SIL Open Font License. See Assets for license files. Product mockup backgrounds generated with AI.
+
+
 
 

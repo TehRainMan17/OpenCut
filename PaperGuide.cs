@@ -31,7 +31,7 @@ partial class Studio{
         if(!saveCut.IsEnabled){
             Add("Reduce the width",$"The first piece needs more than 11.5 inches of cutting room. Use a width of {Math.Floor(limit*100)/100:0.##} inches or less.","Return to the design before loading.");RenderStep();return;
         }
-        string extras=product switch{
+        string extras=product>=32?forms[product-32].Method:product switch{
             9 or 10 or 11=>"Narrow foam tape and a deep frame that fits your square.",
             12 or 17 or >=20 and <=23=>"A ruler and a bone folder for the middle fold.",
             31=>"Ribbon or cotton cord for the two hanging holes.",
@@ -49,9 +49,9 @@ partial class Studio{
             page=i;var s=layers[i];var b=s.Cut.Bounds;bool pen=s.Pen!=null;
             Add($"Sheet {i+1}   /   {s.Name}",(i>0?"Start a fresh canvas so the previous sheet won’t cut again. ":"")+
                 $"Upload {i+1:00} {s.Name}.svg. Select the whole design and check the size is {b.Width*inch:0.###} × {b.Height*inch:0.###} in. Lock proportions. "+
-                (pen?"The dark artwork and light paper shape should be separate layers.":"Leave the shape on Basic Cut. Keep any inner cutouts together with the outside edge."),
+                (pen?"The pen artwork and paper shape should be separate layers.":"Leave the shape on Basic Cut. Keep any inner cutouts together with the outside edge."),
                 pen?"Wait before choosing Make. Set up the pen first.":"Keep Mirror off.");
-            if(pen)Add("Set the artwork to Pen","Ungroup if necessary. Select just the dark artwork in Layers. Change Operation to Draw → Pen. Select the matching black pen. Keep the pale shape on Basic Cut. Select both and choose Attach.","Check the preview shows the writing inside the cut shape on one mat. The pen traces outlines.");
+            if(pen)Add("Set the artwork to Pen","Ungroup if necessary. Select just the dark artwork in Layers. Change Operation to Draw → Pen. Select the matching black pen. Keep the paper shape on Basic Cut. Select both and choose Attach.","Check the preview shows the writing inside the cut shape on one mat. The pen traces outlines.");
             Add("Prepare this mat",$"Choose Make → On Mat → 12 × 12 in, Mirror off. Choose Medium Cardstock (80 lb). Match the final Design Space preview.\n\nRemove the plastic cover. Smooth the {ColorName(s.Fill)} paper face up at the upper-left sticky grid corner. Cover every cut line. Leave clear space in front and behind.","The actual Make preview decides placement. The diagram suggests a starting point.");
             Add("Check the clamps and load","With the carriage still, check the Fine-Point housing in right clamp B and close it. "+
                 (pen?"Open left clamp A. Support the adapter underneath, insert the uncapped pen tip down until seated and close A.":"No pen in A for this sheet.")+
@@ -62,7 +62,7 @@ partial class Studio{
         page=-1;
         string[] assembly=product switch{
             >=20=>new[]{Folded(product)?$"Place the long base face down. Crease across its middle at {inch*100:0.###} inches. Fold it with the hinge at the top. Arrange the pieces on the outside front.":"Place the backing flat and dry-fit the pieces in numbered order. Use the finished arrangement to check orientation and spacing.",
-                paperSeries[product-20].Instructions,
+                AssemblyText,
                 Folded(product)?"Keep glue clear of the fold. Let the front dry flat before opening the card to write inside.":"Apply a thin coat of glue to the solid areas, working from the backing to the front. Leave the finished piece flat to dry."},
             9 or 10 or 11=>new[]{"Lay the sky flat. Dry-fit the horizon above it, then the darker foreground. Keep the straight ground edges at the bottom. Confirm you can see the sky through both openings.","Put narrow foam strips behind the solid border and land of the horizon. Keep tape out of open windows. Align corners and press onto the sky. Repeat for the foreground.","Glue the caption near the lower center. Let it set flat. Fit the stack inside the deep frame without crushing the spacers."},
             12 or 17=>new[]{$"Lay the long base face down vertically. Measure {layers[0].Cut.Bounds.Height*inch/2:0.###} inches from either short end. Use a ruler and bone folder to crease straight across the middle. Fold in half.", "Turn the folded base so the crease is at the top. Center the gold panel on the outside front. Glue it down, then center the pen panel on top.",product==12?"Open from the bottom and write your note inside.":"Stand the tent with the folded edge up and spread the two bottom edges until stable."},
@@ -76,7 +76,7 @@ partial class Studio{
         for(int j=0;j<assembly.Length;j++)Add($"Assemble   /   {j+1} of {assembly.Length}",assembly[j],j==assembly.Length-1?"Your project is ready. Keep the editable file for next time.":"Check alignment before moving on.");
         RenderStep();
     }
-    static string ColorName(string hex)=>hex switch{"#143D3B"=>"deep pine","#943A59"=>"mulberry","#22475A"=>"slate blue","#263456"=>"midnight","#222E3A"=>"charcoal","#873F3A"=>"brick","#194E59"=>"petrol","#15394A"=>"ink blue","#193C59"=>"marine","#252F43"=>"midnight blue","#302E52"=>"indigo","#F7D6C4"=>"blush","#F9D7C5"=>"peach","#387361"=>"leaf green","#87BDAC"=>"mint","#E99498"=>"rose","#BF4453"=>"coral","#ED753E"=>"tangerine","#223A56"=>"deep blue","#327F92"=>"lagoon","#A2D4D3"=>"aqua","#988BC2"=>"lilac","#CD6049"=>"clay","#FFF3DC"=>"cream","#EFBD70"=>"gold","#81ACA0"=>"sage","#20594D"=>"pine","#853448"=>"berry","#1E344D"=>"navy","#80402D"=>"rust","#332736"=>"plum","#294938"=>"forest",_=>"accent"};
+    static string ColorName(string hex)=>hex switch{"#18334A"=>"midnight navy","#EFB84C"=>"honey gold","#167674"=>"teal","#95C9B5"=>"seafoam","#FFEFCE"=>"vanilla","#B63647"=>"crimson","#E88B97"=>"blush pink","#EB713C"=>"orange","#655088"=>"violet","#FEFCF2"=>"soft white","#A49CD1"=>"lavender","#633C32"=>"chocolate","#75B9D5"=>"sky blue","#25212A"=>"charcoal","#365B39"=>"moss","#143D3B"=>"deep pine","#943A59"=>"mulberry","#22475A"=>"slate blue","#263456"=>"midnight","#222E3A"=>"charcoal","#873F3A"=>"brick","#194E59"=>"petrol","#15394A"=>"ink blue","#193C59"=>"marine","#252F43"=>"midnight blue","#302E52"=>"indigo","#F7D6C4"=>"blush","#F9D7C5"=>"peach","#387361"=>"leaf green","#87BDAC"=>"mint","#E99498"=>"rose","#BF4453"=>"coral","#ED753E"=>"tangerine","#223A56"=>"deep blue","#327F92"=>"lagoon","#A2D4D3"=>"aqua","#988BC2"=>"lilac","#CD6049"=>"clay","#FFF3DC"=>"cream","#EFBD70"=>"gold","#81ACA0"=>"sage","#20594D"=>"pine","#853448"=>"berry","#1E344D"=>"navy","#80402D"=>"rust","#332736"=>"plum","#294938"=>"forest",_=>"accent"};
     void ShowSheet(){
         int i=sheetAt[step];bool assembling=i<0;
         assemblyView.Visibility=assembling?Visibility.Visible:Visibility.Collapsed;
@@ -99,6 +99,10 @@ partial class Studio{
         Show(s.Cut,false);if(s.Pen!=null)Show(s.Pen,true);
     }
 }
+
+
+
+
 
 
 

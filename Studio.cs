@@ -244,11 +244,14 @@ partial class Studio:Window {
         try{
             var app=new Application();
             var window=new Studio();
-            if(args.Contains("--project-pack"))window.ProjectPack();else if(args.Contains("--collection")){window.ProofCollection(true);window.ProofCollection(false);window.ProofCollection(false,true);window.TestLibrary();}else if(args.Contains("--review"))window.ReviewAll();else if(args.Contains("--test"))window.Test();else {window.InitHistory();app.Run(window);}
+            if(args.Contains("--project-pack"))window.ProjectPack();else if(args.Contains("--collection")){window.ProofCollection(false,false,true);window.ProofCollection(true);window.ProofCollection(false);window.ProofCollection(false,true);window.TestLibrary();}else if(args.Contains("--review"))window.ReviewAll();else if(args.Contains("--test"))window.Test();else {window.InitHistory();app.Run(window);}
             return 0;
         }catch(Exception e){Console.Error.WriteLine(e);return 1;}
     }
 }
+
+
+
 
 
 

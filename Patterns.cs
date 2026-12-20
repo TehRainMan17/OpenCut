@@ -27,6 +27,7 @@ partial class Studio{
     }
     int edition;
     List<Sheet> Pattern(int id,Geometry art,string accent,int version=0){
+        if(id>=32)return SceneLayers(version,art,accent);
         if(id>=20)return GalleryPattern(id,art,accent);
         var set=new List<Sheet>();
         const string ivory="#FFF3DC",gold="#EFBD70",sage="#81ACA0";
@@ -171,10 +172,12 @@ partial class Studio{
         for(int i=0;i<layers.Count;i++)SheetFile(layers[i],Millimeters()).Save(Path.Combine(dir,$"{i+1:00} {layers[i].Name}.svg"));
         File.WriteAllText(Path.Combine(dir,"Design.opencut"),System.Text.Json.JsonSerializer.Serialize(Current()));
         if(product>=20)File.WriteAllText(Path.Combine(dir,"Assembly.html"),AssemblyGuide());
-        File.WriteAllText(Path.Combine(dir,"Read first.txt"),(product>=20?"Open Assembly.html for illustrated placement steps. ":"")+"Open Design.opencut in OpenCut and choose Make this. Import one SVG at a time in number order. The final SVG needs Draw > Pen on the dark artwork and Attach to its Basic Cut layer. Check every size before cutting.");
+        File.WriteAllText(Path.Combine(dir,"Read first.txt"),(product>=20?"Open Assembly.html for illustrated placement steps. ":"")+"Open Design.opencut in OpenCut and choose Make this. Import one SVG at a time in number order. For each pen layer choose Draw > Pen for the dark artwork and Attach it to the Basic Cut layer. Check every size before cutting.");
         MessageBox.Show(this,"Your files are in "+dir+"\n\nUse Make this to follow each sheet in order.","Project saved");
     }
 }
+
+
 
 
 

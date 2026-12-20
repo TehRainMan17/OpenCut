@@ -63,11 +63,12 @@ partial class Studio{
             if(product>=20){
                 var guidePage=AssemblyGuide();
                 Check(guidePage.Split("<article>").Length==layers.Count+1,idea.Key+" assembly steps");
-                Check(layers.Last().Pen!=null,idea.Key+" pen layer");
+                Check(layers.Any(s=>s.Pen!=null),idea.Key+" pen layer");
                 Check(guidePage.Contains("Pen + cut"),idea.Key+" guide operation");
             }
             foreach(var s in layers){
                 if(product>=20){
+                    if(product>=32&&s.Name=="Inset"&&s.Pen!=null)Check(!layers.SkipWhile(l=>l!=s).Skip(1).Any(l=>l.Cut.FillContainsWithDetail(s.Pen)!=IntersectionDetail.Empty),idea.Key+" hidden caption");
                     var region=layers[0].Cut.Bounds;region.Inflate(.01,.01);
                     Check(region.Contains(s.Cut.Bounds),idea.Key+" backing "+s.Name);
                     if(s.Pen!=null)Check(s.Cut.FillContainsWithDetail(s.Pen)==IntersectionDetail.FullyContains,idea.Key+" pen outside contour");
@@ -86,7 +87,7 @@ partial class Studio{
             for(step=0;step<steps.Count;step++)RenderStep();
             ExitGuide();
         }
-        Check(files==131,"Sheet count "+files);
+        Check(ideas.Count>=200&&files>750,"Library size "+files);
         LoadDesign(ideas[0].Design);EnterStudio();Snapshot("workshop.png");
         StartGuide();step=steps.Count-6;RenderStep();Snapshot("paper-guide.png");ExitGuide();
         NewBlank();Check(svg==null,"Blank");
@@ -142,6 +143,8 @@ partial class Studio{
         library.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
     }
 }
+
+
 
 
 

@@ -9,7 +9,7 @@ partial class Studio{
     static readonly Make[] paperSeries={
         new("Bouquet card","Picked for you","","Cookie","#20594D",5,"Center the folded flower wrap over the stems, point down. Glue the blooms from the two outside flowers inward. Nest the smaller petals on the middle bloom and place the greeting across the wrap."),
         new("Birthday cake card","Make a wish","","Pacifico","#943A59",5,"Set the cake on the stand. Line up the three icing peaks with the candles, then glue the three flames above the wicks. Center the message on the lower tier."),
-        new("Swan wedding card","Always","","Berkshire Swash","#22475A",5,"Center the sunset disc. Face the swans toward one another so the necks form a heart. Align the waves with the lake edge. Glue the greeting below the birds."),
+        new("Swan wedding card","Always","","Berkshire Swash","#22475A",5,"Center the sunset disc. Glue the orange bills below the eye holes. Face the swans toward one another so the necks form a heart. Align the waves with the lake edge. Glue the greeting below the birds."),
         new("Rocket launch card","You did it","star","Righteous","#263456",5,"Place the plume at the foot of the sky. Center the fins over its tip, then add the rocket body and porthole. Align the greeting with the cloud at the bottom."),
         new("Poppy glass panel","California poppy","","Courgette","#222E3A",7,"Build the flower from the stems up. Match the broad orange petals to the leaf tips. Center the smaller petals and seed pod. Lay the dark window tracery over the colors, aligning the arch. Center the botanical label at the foot."),
         new("Desert travel poster","Painted desert","","Righteous","#873F3A",8,"Glue the sun high on the left. Align each ridge at the bottom corners, going from pale to dark. Place the cactus dunes last and center the title in the sand."),
@@ -20,7 +20,7 @@ partial class Studio{
         new("Art deco marquee","The Grand","","Cinzel Decorative","#252F43",8,"Align the cut rays over the metallic backing. Nest the stepped marquees from largest to smallest. Center the invitation on the cream panel. Use the editable words for a name or event."),
         new("Moon phase hanging","Night garden","","Courgette","#302E52",6,"Align the hanging holes in the pointed banners. Place the full moon between the two crescents, then glue the garden across the lower point. Add the title and thread ribbon through the top holes.")
     };
-    static bool Folded(int p)=>p is 12 or 17 or >=20 and <=23;
+    static bool Folded(int p)=>p is 12 or 17 or >=20 and <=23 or 33 or 40 or 43 or 47 or 49 or 53;
     void AddPaperSeries(){
         var newIdeas=paperSeries.Select((m,i)=>new Idea(i<4?"Celebration cards":"Paper gallery",
             new Design(11,m.Title,m.Icon,m.Font,m.Inches*25.4,0,1,19,m.Color,false,null,150,false,20+i))).ToArray();
@@ -79,10 +79,9 @@ partial class Studio{
         switch(id){
             case 20:{
                 Put("Blush inset", "#F7D6C4",Box(4,4,92,92,3));
-                var stems=P("M47 80L19 26 23 24 50 72 48 17H52L53 70 77 26 81 29 54 80Z");
-                foreach(var (x,y,a) in new[]{(23,48,-55),(77,48,55),(36,36,-18),(64,36,20)})
-                    stems=Join(stems,TurnShape(Oval(x,y,5,17),a,x,y));
-                Put("Eucalyptus",leaf,Union(stems,P("M17 41L52 60 51 65 17 46Z"),P("M83 41L48 60 49 65 83 46Z"),Box(32,33,36,5)));
+                var stems=Rim(P("M23 32Q32 54 50 71 M77 32Q68 54 50 71 M49 22L50 74"),3.6);
+                var spray=P("M44 66Q20 64 10 44Q32 45 44 66Z M47 68Q32 50 39 32Q49 43 47 68Z");
+                Put("Eucalyptus",leaf,Union(stems,Box(39,60,22,8,3),spray,MapCut(spray,1,100,0,true)));
                 Put("Left marigold",gold,Flower(24,33,15,9));
                 Put("Right zinnia",red,Flower(76,32,15,8));
                 Put("Peony",pink,Flower(49,24,20,8));Put("Peony heart",red,Flower(49,24,12,7));
@@ -101,9 +100,12 @@ partial class Studio{
             }
             case 22:{
                 Put("Blush lake",pink,Dot(50,50,46));Put("Setting sun",gold,Dot(50,37,29));
-                var bird=P("M7 45Q16 52 27 47Q39 43 34 32C24 9 50 10 49 25L44 27Q39 17 37 26C35 34 54 43 48 56Q37 74 15 59Z");
-                bird=Minus(bird,P("M16 51Q26 61 38 53Q31 65 16 51Z"));
+                var bird=P("M7 43Q18 49 28 44C38 40 24 32 26 20C27 10 39 8 44 15Q48 24 39 23Q34 22 34 19C25 29 54 41 47 55Q42 66 21 62Q13 57 7 43Z");
+                bird=Minus(bird,P("M15 49Q25 55 36 49Q29 61 15 49Z"));
+                bird=Minus(bird,Dot(40,17,1.45));
+                var beak=P("M44 18Q49 20 49.5 26L42 22Z");
                 Put("Left swan",cream,bird);Put("Right swan",cream,MapCut(bird,1,100,0,true));
+                Put("Left bill",orange,beak);Put("Right bill",orange,MapCut(beak,1,100,0,true));
                 Put("Lake ripples",mint,P("M9 61Q20 56 30 61T50 61T70 61T91 61Q50 123 9 61Z"));
                 Title(Oval(50,74,28,10),29,70,42,10);break;
             }
@@ -120,14 +122,14 @@ partial class Studio{
 
             case 24:{
                 var arch=Arch();Put("Skylight",sky,arch);
-                var foliage=P("M47 104V56H53V104Q53 77 91 65Q89 92 57 104L50 112 43 104Q12 88 9 58Q40 68 47 104Z");
+                var foliage=P("M47 104V71H53V104Q53 77 91 65Q89 92 57 104L50 112 43 104Q12 88 9 58Q40 68 47 104Z");
                 var petals=P("M50 77C17 70 22 47 10 37Q24 29 33 36Q36 16 50 25Q66 15 69 36Q85 29 91 37C79 49 86 70 50 77Z");
                 var heart=P("M50 77Q29 57 33 36Q42 39 50 33Q58 39 69 36Q69 60 50 77Z");
                 var eye=P("M50 77Q38 67 38 56Q50 49 62 56Q61 67 50 77Z");
                 Put("Leaves",leaf,foliage);Put("Corolla",orange,petals);Put("Inner petals",red,heart);Put("Stamens",gold,eye);
                 var lead=Minus(arch,Fit(arch,3,3,94,119));
-                foreach(var g in new[]{foliage,petals,heart,eye})lead=Join(lead,Rim(g,1.7));
-                lead=Join(lead,Rim(P("M1 57L19 52 M98 57L81 52 M49 1V25 M11 16L32 37 M89 16L69 37 M1 96L25 88 M99 96L75 88 M50 103V124"),1.7));
+                lead=Join(lead,Minus(Rim(foliage,1.7),petals));foreach(var g in new[]{petals,heart,eye})lead=Join(lead,Rim(g,1.7));
+                lead=Join(lead,Minus(Rim(P("M1 57L28 52 M98 57L72 52 M50 1V32 M11 16L36 39 M89 16L65 39 M1 96L38 83 M99 96L62 83 M50 103V124"),1.7),Join(foliage,petals)));
                 Put("Window tracery",accent,Bool(lead,arch,GeometryCombineMode.Intersect));
                 Title(Box(8,101,84,18,2),17,104,66,12);break;
             }
@@ -224,6 +226,8 @@ partial class Studio{
         return result;
     }
 }
+
+
 
 
 
