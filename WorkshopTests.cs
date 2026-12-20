@@ -61,6 +61,26 @@ partial class Studio{
             StartGuide();
             Check(steps.Count>=16&&saveCut.IsEnabled,idea.Key);
             if(product>=20){
+                // Check contact in the relevant part of the scene. A tail touching
+                // the perch doesn't mean the bird's feet are supported.
+                void Contact(string subject,string ground,double left,double right){
+                    var a=layers.Single(l=>l.Name==subject);
+                    var b=layers.Single(l=>l.Name==ground);
+                    var overlap=Geometry.Combine(a.Cut,b.Cut,GeometryCombineMode.Intersect,null);
+                    Check(overlap.FillContainsWithDetail(new RectangleGeometry(new Rect(left,0,right-left,100)))!=IntersectionDetail.Empty,
+                        idea.Key+" missing contact between "+subject+" and "+ground+" at "+left+"–"+right);
+                }
+                if(edition==115)Contact("Silhouette 5","bough 2",32,45);
+                if(edition==105){
+                    Contact("Silhouette 3","pasture 5",10,23);
+                    Contact("Silhouette 3","pasture 5",43,55);
+                    Contact("Silhouette 4","pasture 5",59,68);
+                    Contact("Silhouette 4","pasture 5",74,84);
+                }
+                if(edition==103){
+                    Contact("Silhouette 3","wave 4",38,58);
+                    Check(layers.Single(l=>l.Name=="Silhouette 3").Fill!=layers.Single(l=>l.Name=="wave 4").Fill,idea.Key+" camouflage");
+                }
                 var guidePage=AssemblyGuide();
                 Check(guidePage.Split("<article>").Length==layers.Count+1,idea.Key+" assembly steps");
                 Check(layers.Any(s=>s.Pen!=null),idea.Key+" pen layer");

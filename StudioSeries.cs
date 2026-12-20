@@ -50,6 +50,13 @@ partial class Studio{
     string AssemblyText=>product<20?"Open Design.opencut in OpenCut and choose Make this for the full assembly sequence.":product<32?paperSeries[product-20].Instructions:forms[product-32].Method+" Follow the illustrated placements in Assembly.html. Keep all the separate shapes of each color together until positioned.";
     static Geometry CutShape(string s)=>s switch{
         "disc"=>Dot(50,50,50),"bar"=>Box(0,0,100,100,6),
+        // Position the flat section under both feet, leaving the tail free below the fork.
+        "bough"=>Geometry.Parse("M0 11 Q8 11 15 13 L8 3 10 2 21 13 Q38 13 49 12 L63 6 64 8 54 14 Q63 15 72 13 L72 15 Q45 19 21 18 L0 21Z"),
+        "pasture"=>Geometry.Parse("M0 1 Q16 0 31 1 T64 1 Q85 2 100 0 V20 H0Z"),
+        "reeds"=>Geometry.Parse("M0 30 Q3 22 0 12 Q6 16 7 25 Q9 11 6 0 Q13 7 11 24 Q14 14 20 12 Q15 20 14 30Z"),
+        "shoal"=>Geometry.Parse("M0 8 Q4 3 12 4 Q18 -2 27 2 Q39 2 46 5 L60 7 Q54 11 31 10 T0 8Z"),
+        "swell"=>Geometry.Parse("M0 2 Q16 -2 35 2 T70 2 T100 2 V14 H0Z"),
+        "jetty"=>Geometry.Parse("M0 0 H80 V4 H74 V10 H70 V4 H42 V10 H38 V4 H10 V10 H6 V4 H0Z"),
         "dawn"=>Geometry.Parse("M0 100A50 50 0 0 1 100 100Z"),
         "hill"=>Geometry.Parse("M0 100V25Q34 -8 57 22T100 12V100Z"),
         "dune"=>Geometry.Parse("M0 100V12Q37 42 60 22T100 10V100Z"),
@@ -182,7 +189,7 @@ partial class Studio{
             if(stock&&a.Length==4){var k=w/Math.Max(b.Width,b.Height);w=b.Width*k;h=b.Height*k;}
             var placed=MapRect(raw,x-w/2,y-h/2,w,h);
             if(a.Length>5)placed=TurnShape(placed,int.Parse(a[5]),x,y);
-            if(key is "hill" or "ridge" or "dune" or "wave")placed=Bool(placed,inner,GeometryCombineMode.Intersect);
+            if(key is "hill" or "ridge" or "dune" or "wave" or "swell" or "pasture")placed=Bool(placed,inner,GeometryCombineMode.Intersect);
             var ink=Chip(a[0][0]);
             if(stock){
                 if(!sceneCache.TryGetValue(token,out var detail)){
@@ -201,7 +208,6 @@ partial class Studio{
         var g=raw.Clone();g.Transform=new MatrixTransform(m);return g.GetFlattenedPathGeometry(.01,ToleranceType.Absolute);
     }
 }
-
 
 
 

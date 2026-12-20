@@ -1,9 +1,9 @@
 Wild country	3	Wolf moon	nbc cdisc,62,30,36 vridge,50,59,100,36 nclip/20807,38,54,56 nhill,50,81,100,34 !r,50,84,62,15	7	100
 Wild country	16	Fossil hunter	mgc orays,50,42,68 hclip/241283,50,43,79 !b,50,75,58,13	0	101
-Wild country	7	Mustang ridge	hcw gdisc,28,35,32 mridge,50,58,100,37 hclip/169563,55,43,66 !t,50,76,70,15	1	102
-Wild country	0	Crocodile creek	nsc gdisc,72,27,31 tclip/285150,50,46,84 twave,50,71,100,34 !b,50,84,76,16	0	103
+Wild country	7	Mustang ridge	hcw gdisc,28,33,32 sridge,50,55,100,34 hclip/169563,55,40,66 mhill,50,70,100,16 !t,50,77,70,15	1	102
+Wild country	0	Crocodile creek	nsc gdisc,36,28,32 bswell,50,58,100,38 mclip/285150,50,44,84 twave,50,63,100,34 cbar,68,58,18,2 cbar,57,63,10,2 nreeds,14,61,15,21 !b,50,84,76,16	0	103
 Wild country	2	Chestnut	hgc cdisc,50,42,67 hclip/274069,50,42,57 !r,50,78,50,14	7	104
-Wild country	12	Track the herd	ncw bcloud,28,21,31,15 mclip/265718,39,43,58 hclip/265718,74,54,29 mhill,50,73,100,19 !b,50,87,82,14	5	105
+Wild country	12	Track the herd	ncw bcloud,25,14,28,12 sridge,50,51,100,32 mclip/265718,39,43,58 hclip/265718,74,54,29 tpasture,50,72,100,18 !b,50,87,82,14	5	105
 Wild country	19	The long run	ngc odisc,51,42,60 nclip/266218,50,42,67 !t,50,80,56,14	6	106
 Garden gifts	17	First tulip	rsc cdisc,50,48,67 rclip/6854,50,38,53 !r,50,74,56,17	1	107
 Garden gifts	3	Morning glory	mgw cbar,50,59,77,70 mclip/300132,48,45,59 !r,50,86,66,14	2	108
@@ -13,19 +13,19 @@ Garden gifts	14	Dahlia	rgw cclip/302155,50,44,58 rdisc,50,44,16 !o,50,78,48,15	7
 Garden gifts	18	A little kindness	mlw mclip/258314,50,39,54 pshine,26,38,11 pshine,71,27,8 !r,50,71,64,14	1	112
 Garden gifts	22	Garden journal	hsc hclip/295347,25,47,30,65 gdisc,64,36,32 mclip/282336,64,33,38 !b,60,72,59,16	3	113
 Birdwatch	12	Watch the tide	tbc cdisc,29,30,37 nclip/257107,60,41,62 twave,50,70,100,18 !r,50,85,80,16	0	114
-Birdwatch	3	Ravenwood	nsc gdisc,49,40,51 nclip/3065,51,49,54 nbar,50,74,92,4 !b,50,86,66,13	7	115
+Birdwatch	3	Ravenwood	nsc gdisc,50,37,51 hbough,40,63,72,19 mpetal,17,55,10,12,90 mpetal,67,57,12,9 nclip/3065,51,50,54 !b,50,86,66,13	7	115
 Birdwatch	16	Wingspan	nbc wdawn,50,51,82,48 nclip/248570,50,38,72 !t,50,71,66,16	6	116
 Birdwatch	7	Songbird	msc mclip/217339,29,43,22,53 gdisc,70,31,23 nclip/133435,66,38,38 !i,50,80,69,13	1	117
 Birdwatch	0	Homeward	vpc gdisc,50,47,61 vclip/245203,47,35,74 vclip/311071,50,66,92,27 !b,50,86,70,14	3	118
 Birdwatch	8	Air mail	tgw tclip/2101,50,37,54 nbar,25,69,27,2 nbar,75,69,27,2 !i,50,81,65,13	2	119
-Birdwatch	2	Sanctuary	msc wclip/287943,50,42,53 mclip/7343,24,50,25 !o,50,74,62,19	7	120
-Coastal finds	10	Sea songs	nbc cdisc,68,36,32 nclip/321246,48,43,73 twave,50,71,100,21 !r,50,85,64,14	0	121
+Birdwatch	2	Sanctuary	msc gdisc,56,37,39 hshoal,49,61,59,10 wclip/287943,50,42,53 mreeds,25,51,14,24 !o,50,76,62,17	7	120
+Coastal finds	10	Sea songs	nbc cdisc,68,32,32 nclip/321246,48,46,73 tswell,50,67,100,28 !r,50,85,64,14	0	121
 Coastal finds	14	Eight arms	tsw bdisc,50,47,66 nclip/217679,49,48,58 !r,50,78,45,13	5	122
 Coastal finds	19	Shark zone	ntc wclip/264011,50,42,86 nwave,50,63,100,15 !t,50,78,57,15	6	123
 Coastal finds	2	Turtle bay	tgc bwave,50,58,100,65 tclip/325118,50,43,51 !o,50,77,53,15	1	124
 Coastal finds	3	Reef life	ntw gclip/120667,38,44,46 cclip/285639,76,46,24 mclip/7343,62,67,18 !b,50,87,67,13	0	125
 Coastal finds	5	First mate	nsc nclip/66241,50,46,56 nstar,16,45,10 nstar,84,45,10 !t,50,83,76,16	7	126
-Coastal finds	15	Beyond the reef	ngc bwave,50,64,100,60 nclip/259013,50,48,78 nclip/2101,68,22,21 !r,50,80,69,15	2	127
+Coastal finds	15	Beyond the reef	ngc bwave,50,68,100,56 nclip/259013,50,48,78 tswell,50,71,100,33 nclip/2101,72,19,19 !r,50,82,69,15	2	127
 Small wonders	1	Hello little one	trw pdisc,51,47,72 wclip/336451,51,43,57 !o,50,83,73,17	3	128
 Small wonders	4	Bear hugs	nbc cdisc,50,45,58 hclip/224749,50,41,46 rheart,78,18,13 !r,50,74,56,14	2	129
 Small wonders	11	Poppy	lpc wcloud,50,48,78,44 vclip/17622,50,39,47 !i,50,82,67,22	1	130
@@ -34,18 +34,18 @@ Small wonders	17	Waddle home	tsc nclip/332595,39,41,43 nclip/332595,66,49,28 rhe
 Small wonders	7	Dreamland	vpc cmoon,35,36,46 wcloud,62,57,50,26 gstar,74,30,16 gstar,58,18,9 !r,50,78,65,14	8	133
 Small wonders	8	Tiny traveler	nbg wcloud,31,23,34,15 wcloud,70,56,37,17 nclip/312645,50,42,45 !t,50,78,66,16	5	134
 Pets at home	22	Treats	nsc cdisc,50,43,54 nclip/281878,50,42,61 !b,50,78,56,17	0	135
-Pets at home	13	Walkies	hgw hclip/252173,30,40,46 mtree,73,39,30 !t,50,78,74,18	6	136
+Pets at home	13	Walkies	hgw mtree,74,42,30,39 hbar,74,61,34,3 hclip/252173,30,40,46 !t,50,78,74,18	6	136
 Pets at home	2	Catnap	vpc gmoon,49,38,58 vclip/192024,50,47,47 !o,50,76,52,16	1	137
 Pets at home	5	Scout	rbc wdisc,50,49,67 nclip/1323,50,49,67 !b,50,87,65,14	5	138
 Pets at home	20	For the sitter	tlw tclip/323849,50,44,51 rheart,85,32,15 !i,50,83,70,15	3	139
-Pets at home	3	Midnight watch	nsc nclip/241490,45,49,62 cmoon,69,25,24 nbar,50,79,92,3 !b,50,88,75,12	7	140
-Pets at home	12	Best friends	gpc cdisc,48,40,63 hclip/231036,50,42,66 !i,50,84,76,19	8	141
+Pets at home	3	Midnight watch	nsc cmoon,71,24,23 hbar,50,70,92,6 nclip/241490,45,44,62 !b,50,86,75,13	7	140
+Pets at home	12	Best friends	gpc cdisc,48,38,63 mhill,50,62,100,21 hclip/231036,50,42,66 !i,50,84,76,19	8	141
 Music room	10	Side A	nrw kdisc,50,48,65 cring,50,48,55 rdisc,50,48,24 kclip/129673,50,47,14 !b,50,88,58,13	0	142
 Music room	13	Backstage pass	vgc vclip/242168,51,35,16,51,30 vstar,20,27,16 vstar,78,42,14 vbar,50,66,75,2 !i,50,76,77,21	6	143
 Music room	3	Harp recital	nlc cdisc,50,44,64 nclip/254457,50,43,55 !o,50,83,76,19	7	144
 Music room	17	Our song	rsc rclip/227984,50,40,46 gshine,22,42,10 gshine,78,42,10 !r,50,73,54,14	2	145
 Music room	7	Band camp	nbc nclip/304711,43,46,56 gstar,76,23,17 !b,50,78,67,15	5	146
-Music room	11	Piano lessons	vpc gdisc,49,34,45 vclip/336654,50,38,78 !r,50,78,76,18	1	147
+Music room	11	Piano lessons	vpc gdisc,49,34,45 hbar,50,60,84,4 vclip/336654,50,38,78 !r,50,78,76,18	1	147
 Music room	19	Jazz club	hgw rdisc,48,48,59 kclip/314457,50,40,62 !b,50,77,56,15	4	148
 Studio days	5	Stitch kit	vpc cdisc,49,44,60 vclip/327778,48,43,55 !t,50,82,71,17	1	149
 Studio days	12	Snapshot	ngc nclip/348119,50,43,64 wshine,86,12,15 !i,50,86,77,16	0	150
@@ -61,12 +61,12 @@ Tea and toast	22	House blend	mgw mclip/9038,50,42,56 !i,50,77,62,16	1	159
 Tea and toast	13	Wine tasting	rsc rclip/5046,38,34,54 hclip/344414,62,44,37 rbar,50,67,66,1 !i,50,79,69,17	7	160
 Tea and toast	18	Butter me up	hgw wdisc,50,42,53 hclip/48187,50,43,55 !r,50,71,62,13	0	161
 Tea and toast	11	Fresh cream	msc wdisc,47,40,61 mclip/300853,50,43,55 !i,50,84,69,18	3	162
-Grow and share	6	Saved seeds	tgw mclip/274895,54,48,35 gdrop,22,57,8,13 mdrop,81,27,7,12 !i,50,84,71,16	1	163
+Grow and share	6	Saved seeds	tgw mclip/274895,54,48,35 hdrop,22,57,8,13 mdrop,81,27,7,12 !i,50,84,71,16	1	163
 Grow and share	5	Green thumb	msc wdisc,50,46,47 mclip/134623,48,48,69 gdrop,82,62,10 !i,50,86,79,14	2	164
 Grow and share	3	Bamboo grove	ngw odisc,64,35,36 tclip/174965,31,50,54 nclip/174965,70,55,42 !i,50,88,68,13	7	165
 Grow and share	4	Lucky you	hsc mclip/1325,50,43,61 gshine,24,30,11 gshine,74,55,8 !r,50,76,50,14	3	166
 Grow and share	14	Rosemary	mgc mclip/300115,50,43,46 cshine,27,41,10 cshine,73,41,10 !o,50,79,51,14	1	167
-Grow and share	0	Rain garden	mbc wclip/167405,44,23,53 bclip/238308,45,46,47 mhill,50,78,100,42 mpetal,75,56,22,30 mbar,65,69,3,20 !b,50,86,71,14	0	168
+Grow and share	0	Rain garden	mbc gdisc,51,21,24 wcloud,36,26,53,21 ndrop,20,43,5,8 ndrop,32,46,5,8 ndrop,44,42,5,8 ndrop,53,47,5,8 tbar,70,57,3,25 tpetal,78,42,18,22 tpetal,64,51,14,16,90 mhill,50,78,100,42 !b,50,86,71,14	0	168
 Grow and share	19	Wild thyme	vsc gdisc,50,42,55 vclip/240980,50,46,65 !r,50,80,56,14	2	169
 Farm stand	22	Apples	rgc mpetal,67,23,21,12 rclip/233792,50,40,48 !i,50,80,57,17	5	170
 Farm stand	7	Farm fresh	hsc gdawn,50,49,77,42 hclip/322005,50,46,53 !r,50,76,71,16	0	171
@@ -86,9 +86,9 @@ Little leagues	9	Goal keeper	ngc wdisc,50,36,50 kclip/25669,50,36,49 !r,50,65,56
 Little leagues	7	First recital	vpc cdisc,50,44,64 vclip/331550,50,42,61 !i,50,78,72,14	1	185
 Little leagues	16	Game day	ngw nclip/189531,50,36,50 nstar,82,17,12 !i,50,73,55,15	6	186
 Little leagues	13	Court time	rtc cbar,50,35,78,47 tclip/171573,50,35,44 !r,50,78,64,16	0	187
-Little leagues	12	Finish line	ntw wbar,49,68,84,4 nclip/259730,48,40,63 !b,50,86,77,17	5	188
+Little leagues	12	Finish line	ntw wbar,49,72,84,4 nclip/259730,48,40,63 !b,50,86,77,17	5	188
 Little leagues	9	Champion	vgw wrays,50,39,62 vclip/296473,50,37,48 !t,50,65,54,14	6	189
-Little leagues	0	Powder day	nbc wridge,50,52,100,55 ndune,50,77,100,48 nclip/277061,50,37,52 !r,50,82,72,18	4	190
+Little leagues	0	Powder day	nbc wridge,50,52,100,55 ndune,50,80,100,44 nclip/277061,48,38,52 !r,50,82,72,18	4	190
 Celestial	3	Equinox	nvc gclip/248603,50,46,68 cdisc,50,46,25 !b,50,87,70,14	7	191
 Celestial	2	Moon child	vlw vclip/247127,48,43,67 gshine,66,38,12 !o,50,76,54,14	1	192
 Celestial	17	Over the rainbow	nbc nclip/190340,50,45,70 wcloud,26,56,26 wcloud,74,56,26 !r,50,72,58,13	3	193
@@ -103,7 +103,7 @@ Pollinators	5	Dragonfly	msc bdisc,50,46,68 mclip/286046,50,46,66 !t,50,85,71,16	
 Pollinators	17	Metamorphosis	vlc cdisc,50,44,59 vclip/314907,50,44,69 !r,50,70,65,12	7	202
 Pollinators	22	Ladybird	rsc mpetal,46,46,64,40 rclip/119,56,39,41 !b,50,79,60,14	5	203
 Pollinators	8	Garden wings	tgc pdisc,50,44,60 tclip/224792,50,43,71 !i,50,78,68,16	2	204
-Winter market	14	North woods	mgw cdawn,50,55,68,40 mclip/63415,50,47,56 !r,50,79,54,13	2	205
+Winter market	14	North woods	mgw cdawn,50,55,68,40 mclip/63415,50,45,56 hpasture,50,74,100,9 !r,50,81,56,13	2	205
 Winter market	4	Frost	nbw wclip/75685,50,43,46 wshine,26,35,10 wshine,73,56,11 !o,50,77,42,14	0	206
 Winter market	1	Dear Santa	rsc rclip/1543,50,42,69 wstar,17,60,11 wstar,86,17,10 !i,50,84,74,16	3	207
 Winter market	7	Evergreen	mgc mclip/347761,50,46,46 rstar,50,16,10 !i,50,78,72,14	7	208
@@ -127,7 +127,7 @@ Harvest night	8	Fall gathering	hgw gdawn,50,50,81,44 hclip/195895,49,41,55 !i,50
 City breaks	12	Paris	nbc pdisc,46,36,58 nclip/313554,52,40,67 nbar,50,73,92,3 !b,50,86,58,17	7	226
 City breaks	3	Blue hour	vpc gdisc,34,43,40 vclip/287938,50,60,86 nbar,50,76,92,6 !b,50,88,78,12	1	227
 City breaks	19	Night train	ngw odisc,35,35,42 nclip/296326,50,44,70 nbar,50,68,79,3 !t,50,82,54,13	0	228
-City breaks	8	Sydney	tbc wdawn,50,58,70,41 tclip/333800,50,45,71 twave,50,69,88,12 !b,50,82,61,12	5	229
+City breaks	8	Sydney	tbc gdisc,65,32,35 njetty,50,61,80,14 tclip/333800,50,43,71 tswell,50,68,100,17 !b,50,84,61,12	5	229
 City breaks	0	Meet on the bridge	rsc pdisc,50,37,50 hclip/297856,50,46,85 twave,50,73,100,35 !r,50,84,80,16	2	230
 City breaks	10	Skyline sessions	nlc gdisc,63,40,42 nclip/310836,50,53,88 !t,50,83,76,17	4	231
 City breaks	15	Old town	hgc odisc,55,40,60 hclip/141955,50,47,55 hbar,50,73,92,4 !i,50,84,64,15	7	232
@@ -153,7 +153,7 @@ Dress up	20	Shopping fund	nsc gdisc,50,46,60 nclip/4001,50,46,57 !i,50,84,79,14	
 Dress up	4	Dapper	hgc hclip/339021,50,39,49 rheart,20,44,10,9 !o,50,74,46,15	7	252
 Dress up	8	Hello gorgeous	rpc rclip/292134,50,44,73 rheart,50,21,15 !i,50,79,71,14	5	253
 Weekend plans	0	Surf patrol	ntw gdisc,32,33,48 nclip/280927,51,42,68 bwave,50,78,100,29 !r,50,85,72,14	6	254
-Weekend plans	12	Gone fishing	msc gdawn,50,45,74,38 mclip/174646,50,45,72 twave,50,69,100,15 !b,50,85,75,15	4	255
+Weekend plans	12	Gone fishing	msc gdawn,50,45,74,38 mclip/174646,50,47,72,27,-13 twave,50,67,100,19 !b,50,85,75,15	4	255
 Weekend plans	5	Trail kit	hgw mridge,50,53,100,35 hclip/345846,50,47,59 !i,50,84,60,14	0	256
 Weekend plans	2	Paddle out	tbc twave,50,62,100,43 nclip/159289,50,40,50 !o,50,76,55,16	1	257
 Weekend plans	7	River crew	nsc nclip/314434,50,43,78 twave,50,65,100,13 !b,50,79,66,13	5	258
