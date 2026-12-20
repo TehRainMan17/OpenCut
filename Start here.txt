@@ -67,3 +67,6 @@ Decorative fonts from https://github.com/google/fonts under the SIL Open Font Li
 
 
 
+
+COMMUNITY PROJECTS
+Open Community projects in the library. Sign in or use a single-use invitation to create an account. To share, choose Go to studio, use a standard lettering or basic icon preset, then return to Library and open Community projects. Enter a title and submit for review. Save your canvas before opening an editable copy. Community access is optional.

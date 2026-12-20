@@ -232,7 +232,7 @@ partial class Studio:Window {
         if(preview.Data.FillContains(new Point(Millimeters()/2,Millimeters()/2)))throw new Exception("Trace hole");
         width.Text="0";if(export.IsEnabled)throw new Exception("Validation");
         projects.SelectedIndex=0;
-        TestLibrary();TestHistory();TestCanvas();TestAdvanced();TestTraceEditor();TestWorkshop();LoadDesign(ideas.First(i=>i.Design.Product==8).Design);Snapshot("library.png");scroll.ScrollToEnd();UpdateLayout();ProjectRows();if(!shown.ContainsKey(filtered.Count-1))throw new Exception("Project scroll");scroll.ScrollToTop();EnterStudio();Snapshot("designer.png");StartGuide();step=4;RenderStep();Snapshot("guide.png");}
+        TestCommunity();TestLibrary();TestHistory();TestCanvas();TestAdvanced();TestTraceEditor();TestWorkshop();LoadDesign(ideas.First(i=>i.Design.Product==8).Design);Snapshot("library.png");scroll.ScrollToEnd();UpdateLayout();ProjectRows();if(!shown.ContainsKey(filtered.Count-1))throw new Exception("Project scroll");scroll.ScrollToTop();EnterStudio();Snapshot("designer.png");StartGuide();step=4;RenderStep();Snapshot("guide.png");}
     void Snapshot(string filename){
         var surface=(FrameworkElement)Content;surface.Width=1112;surface.Height=744;surface.Measure(new Size(1160,780));surface.Arrange(new Rect(0,0,1160,780));surface.UpdateLayout();
         var bitmap=new System.Windows.Media.Imaging.RenderTargetBitmap(1160,780,96,96,PixelFormats.Pbgra32);
@@ -245,6 +245,9 @@ partial class Studio:Window {
         try{
             var app=new Application();
             var window=new Studio();
+#if DEBUG
+            if(args.Contains("--test-community-service")){window.TestCommunityService();return 0;}
+#endif
             if(args.Contains("--project-pack"))window.ProjectPack();else if(args.Contains("--collection")){window.ProofCollection(false,false,true);window.ProofCollection(true);window.ProofCollection(false);window.ProofCollection(false,true);window.TestLibrary();}else if(args.Contains("--review"))window.ReviewAll();else if(args.Contains("--test"))window.Test();else {window.InitHistory();app.Run(window);}
             return 0;
         }catch(Exception e){Console.Error.WriteLine(e);return 1;}
