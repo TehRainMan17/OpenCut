@@ -78,8 +78,8 @@ partial class Studio {
                 try{await run();}
                 catch(HttpRequestException ex){
                     status.Text=(int?)ex.StatusCode switch{
-                        401=>"Sign in again or check your credentials.",403=>"Check password, invitation or code.",503=>"Email is disabled on this server.",
-                        409=>"Username taken.",429=>"Busy or quota reached. Try again later.",
+                        401=>"Sign in again or check your credentials.",403=>"Check your password or request a fresh email code.",503=>"Email is unavailable. Please try again later.",
+                        409=>"Username or email already registered.",429=>"Request limit reached. Please wait and try again.",
                         400=>"Check your entries and design limits.",_=>"Could not reach the community server securely."};
                     if((int?)ex.StatusCode==401 && session!=null){session=null;SignIn();}
                 }
@@ -93,6 +93,20 @@ partial class Studio {
             Note(create?"Create an account":recover?"Reset your password":"Sign in to browse and share").FontSize=19;
             Note("Username • 3–24 lowercase letters, digits or underscores");
             var name=new TextBox{MaxLength=24,Text=username};panel.Children.Add(name);
+            var email=new TextBox{MaxLength=254};
+            var notify=new CheckBox{Content="Email me when a project is approved",Margin=new Thickness(0,12,0,8)};
+            if(create){
+                Note("Private email for verification and account recovery");
+                panel.Children.Add(email);
+                ActionButton("Send signup code",async ()=>{
+                    if(!email.Text.Contains('@')){status.Text="Enter your email address.";return;}
+                    try{await Send<object>("signup-code",new{email=email.Text.Trim()});}
+                    catch(HttpRequestException e)when((int?)e.StatusCode==400){
+                        status.Text="Check the spelling of your email address.";return;
+                    }
+                    status.Text="Check your inbox and spam folder. Codes expire in 15 minutes. Already registered? Sign in instead.";
+                });
+            }
             if(recover){
                 ActionButton("Send a code to my verified email",async ()=>{
                     await Send<object>("recover",new{name=name.Text.Trim()});
@@ -103,8 +117,9 @@ partial class Studio {
             var password=new PasswordBox{Padding=new Thickness(9,7,9,7),MaxLength=128};panel.Children.Add(password);
             var code=new PasswordBox{Padding=new Thickness(9,7,9,7),MaxLength=128};
             if(create||recover){
-                Note(create?"Single-use invitation from the community host":"Password reset code");
+                Note(create?"Paste the signup code from your email":"Password reset code");
                 panel.Children.Add(code);
+                if(create)panel.Children.Add(notify);
             }
             ActionButton(create?"Create account":recover?"Reset password":"Sign in",async ()=>{
                 var user=name.Text.Trim();
@@ -116,7 +131,10 @@ partial class Studio {
                     await Send<object>("reset",new{name=user,password=password.Password,code=code.Password.Trim()});
                     SignIn("login",user);status.Text="Password changed. Sign in with your new password.";return;
                 }
-                session=(await Send<Login>(mode,new{name=user,password=password.Password,invite=code.Password.Trim()})).token;
+                var login=create
+                    ?await Send<Login>("signup",new{name=user,password=password.Password,email=email.Text.Trim(),code=code.Password.Trim(),notify=notify.IsChecked==true})
+                    :await Send<Login>("login",new{name=user,password=password.Password,invite=""});
+                session=login.token;
                 password.Clear();code.Clear();
                 await Browse();
             },true);
@@ -125,7 +143,7 @@ partial class Studio {
             });
             if(create||recover)Link("Back to sign in","login");
             else{
-                Link("Have an invitation? Create an account","register");
+                Link("Create a free account","register");
                 Link("Forgot password?","recover");
             }
         }
@@ -179,7 +197,13 @@ partial class Studio {
                 var d=design;
                 status.Text="";
                 if(MessageBox.Show(dialog,$"Share “{title.Text}” with members after review?\nText: {d.Words}\nIcon: {d.Icon}\nIncludes font, color, width, layout, bend and mirror settings. Only share work you have rights to.","Submit project",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
-                await Send<object>("publish",new{title=title.Text,design});
+                try{await Send<object>("publish",new{title=title.Text,design});}
+                catch(HttpRequestException e)when((int?)e.StatusCode==409){
+                    status.Text="This design is already waiting for review.";return;
+                }
+                catch(HttpRequestException e)when((int?)e.StatusCode==429){
+                    status.Text="Submission limit reached. Allow up to 3 per minute, 10 per day and 5 waiting for review.";return;
+                }
                 status.Text="Submitted for review.";title.Clear();
             });
             ActionButton("Sign out",async ()=>{

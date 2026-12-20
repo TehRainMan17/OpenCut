@@ -31,8 +31,12 @@ partial class Studio {
     void TestCommunityService(){
         var host=new Uri("http://127.0.0.1:19284/");
         T Call<T>(string path,object body)=>CommunityRequest<T>(host,path,body).GetAwaiter().GetResult();
-        var credentials=new{name="desktop_test",password=Guid.NewGuid().ToString("N"),invite=Console.ReadLine()!.Trim()};
-        session=Call<Login>("register",credentials).token;
+        var credentials=new{name="desktop_test",password=Guid.NewGuid().ToString("N"),invite=""};
+        const string email="desktop@example.com";
+        Call<object>("signup-code",new{email});
+        Console.WriteLine("Waiting for signup code");
+        var code=Console.ReadLine()!.Trim();
+        session=Call<Login>("signup",new{credentials.name,credentials.password,email,code,notify=false}).token;
         projects.SelectedIndex=0;Preset();
         var design=Shareable(Current());
         Call<object>("publish",new{title="Desktop sample",design});
