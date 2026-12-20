@@ -57,7 +57,7 @@ partial class Studio{
             Directory.CreateDirectory(Path.GetDirectoryName(draftFile)!);
             // Limit disk snapshots when an imported photo is part of the project.
             int first=Math.Max(0,cursor-9);
-            for(int i=cursor;i>=first;i--)if(history[i].Image!=null){first=i;break;}
+            for(int i=cursor;i>=first;i--)if(history[i].Image!=null||history[i].Vector?.Trace!=null||Array.Exists(history[i].Pieces??Array.Empty<Piece>(),p=>p.Trace!=null)){first=i;break;}
             var entries=history.GetRange(first,cursor-first+1);
             File.WriteAllText(draftFile+".tmp",JsonSerializer.Serialize(entries));
             File.Move(draftFile+".tmp",draftFile,true);
@@ -75,4 +75,3 @@ partial class Studio{
         File.Delete(draftFile);tracking=false;
     }
 }
-

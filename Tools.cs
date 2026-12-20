@@ -7,7 +7,7 @@ using System.IO;
 using System.Collections.Generic;
 
 partial class Studio{
-    record Piece(string Name,string Path,double X,double Y,double Width,double Rotation,bool Hole,string Source="",bool FlipX=false,bool FlipY=false,string? Label=null,string? Face=null,string? Ink=null,int Group=0,bool Locked=false,bool Hidden=false,string[]? Credits=null);
+    record Piece(string Name,string Path,double X,double Y,double Width,double Rotation,bool Hole,string Source="",bool FlipX=false,bool FlipY=false,string? Label=null,string? Face=null,string? Ink=null,int Group=0,bool Locked=false,bool Hidden=false,string[]? Credits=null,TraceSource? Trace=null,bool Curves=false);
     Piece[] parts=Array.Empty<Piece>();
     bool free,updating;
     PathGeometry? sourceShape;
@@ -129,7 +129,7 @@ partial class Studio{
             var raw=Geometry.Parse(p.Path);
             var b0=raw.Bounds;
             if(b0.IsEmpty||b0.Width<=0)continue;
-            var local=Fit(raw,-50,-50*b0.Height/b0.Width,100,100*b0.Height/b0.Width);
+            var local=p.Curves?LocalCurve(raw):Fit(raw,-50,-50*b0.Height/b0.Width,100,100*b0.Height/b0.Width);
             AddObject(i,local,new(p.X,p.Y,p.Width/100,p.Rotation,p.FlipX,p.FlipY));
         }
         foreach(var obj in objects.Values.Where(o=>o.Id>=0).OrderBy(o=>parts[o.Id].Hole)){
@@ -137,7 +137,8 @@ partial class Studio{
             else g=g==null?obj.Geometry:Join(g,obj.Geometry);
         }
         if(g==null||g.Bounds.IsEmpty||g.Bounds.Width<.001)return null;
-        if(kind>0&&!(kind==1&&photoData!=null&&objects.Count==1&&objects.ContainsKey(ArtId)))g=g.GetOutlinedPathGeometry(.008,ToleranceType.Absolute);
+        bool curves=objects.Count==1&&objects.Keys.Any(i=>i==ArtId?photoData!=null||templateVector!=null:i>=0&&parts[i].Curves);
+        if(kind>0&&!(kind==1&&curves))g=g.GetOutlinedPathGeometry(.008,ToleranceType.Absolute);
         if(g.Bounds.IsEmpty)return null;
         var b=g.Bounds;
         double pad=.08*b.Width;
@@ -151,7 +152,7 @@ partial class Studio{
         if(height>2000)return null;
         var matrix=Matrix.Identity;matrix.Translate(-b.X,-b.Y);matrix.Scale(mm/b.Width,mm/b.Width);
         if(flip)matrix.ScaleAt(-1,1,mm/2,0);
-        if(photoData!=null&&objects.Count==1&&objects.ContainsKey(ArtId)&&kind<=1){
+        if(curves&&kind<=1){
             var transform=g.Transform.Value;transform.Append(matrix);
             return CurvePath(g,transform);
         }
@@ -162,15 +163,3 @@ partial class Studio{
         return result;
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-

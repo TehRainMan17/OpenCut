@@ -101,6 +101,7 @@ partial class Studio{
     }
     void InsertGraphic(string key,string name,Point? where){
         var g=Artwork(key);
+        if(Personal(key)){InsertLayer(new(name,g.ToString(Inv),0,0,85,0,false,key,Curves:true),where);return;}
         if(g.Bounds.IsEmpty)return;
         InsertLayer(new(name,g.GetFlattenedPathGeometry(.008,ToleranceType.Absolute).ToString(Inv),0,0,65,0,false,key),where);
     }
@@ -126,6 +127,7 @@ partial class Studio{
             placementPanel.Visibility=free&&!objects.ContainsKey(ArtId)?Visibility.Collapsed:Visibility.Visible;
             pieceTools.Visibility=free&&selected>=0&&selected<parts.Length?Visibility.Visible:Visibility.Collapsed;
             stamp.Visibility=free&&sourceShape!=null?Visibility.Visible:Visibility.Collapsed;
+            editTrace.Visibility=(selected==ArtId?templateVector?.Trace!=null:selected>=0&&selected<parts.Length&&parts[selected].Trace!=null)&&!Blocked&&Picked().Length<=1?Visibility.Visible:Visibility.Collapsed;
             if(!free)return;
             SyncWorkshop();layerIds=Enumerable.Range(0,parts.Length).Reverse().Concat(objects.Keys.Where(i=>i<0)).ToArray();
             layerList.ItemsSource=layerIds.Select(i=>i==ArtId?"Main artwork":i==TextId?"T   "+words.Text:
@@ -139,10 +141,3 @@ partial class Studio{
         }finally{syncing=false;}
     }
 }
-
-
-
-
-
-
-

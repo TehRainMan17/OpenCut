@@ -56,8 +56,9 @@ partial class Studio{
             var tags=name+" "+string.Join(" ",labels).ToLowerInvariant();
             drawings[pair.Key]=new(pair.Key,name,"Fonticons, Inc.","https://fontawesome.com/","CC BY 4.0",labels,tags+Synonyms(tags),400,0,0);
         }
+        ReadVectors();
         if(File.Exists(LikesPath))Attempt(()=>artLikes.UnionWith(File.ReadAllLines(LikesPath)));
-        category.ItemsSource=new[]{"All artwork","Saved hearts","Illustrations","Simple shapes"}.Concat(Themes).Concat(drawings.Values.SelectMany(d=>d.Tags).Except(Themes).Where(t=>t!="More designs"&&t!="Favorites").Distinct().Order());
+        category.ItemsSource=new[]{"All artwork","Saved hearts","Illustrations","Simple shapes",Mine}.Concat(Themes).Concat(drawings.Values.SelectMany(d=>d.Tags).Except(Themes).Where(t=>t!=Mine&&t!="More designs"&&t!="Favorites").Distinct().Order());
         category.SelectedIndex=0;
         search.TextChanged+=(_,_)=>Gallery();
         category.SelectionChanged+=(_,_)=>Gallery();
@@ -97,11 +98,11 @@ partial class Studio{
             data=new byte[d.RawLength];inflater.ReadExactly(data);
         }
         var g=Geometry.Parse(Encoding.ASCII.GetString(data));g.Freeze();
-        if(artCache.Count>=80)artCache.Remove(artCache.Keys.First());
+        if(artCache.Count>=80&&artCache.Keys.FirstOrDefault(k=>!Personal(k)) is string old)artCache.Remove(old);
         artCache[key]=g;return g;
     }
     string Credit(){
-        var keys=parts.SelectMany(p=>(p.Credits??Array.Empty<string>()).Append(p.Source)).Append(icon).Where(k=>drawings.ContainsKey(k)).Distinct();
+        var keys=parts.SelectMany(p=>(p.Credits??Array.Empty<string>()).Append(p.Source)).Append(icon).Where(k=>!Personal(k)&&drawings.ContainsKey(k)).Distinct();
         return string.Join("\n",keys.Select(k=>{
             var d=drawings[k];
             string link=d.License=="CC0"?"https://creativecommons.org/publicdomain/zero/1.0/":"https://creativecommons.org/licenses/by/"+(d.License=="CC BY 3.0"?"3.0":"4.0")+"/";
@@ -115,7 +116,7 @@ partial class Studio{
         string group=category.SelectedItem as string??"All artwork";
         int level=detailFilter.SelectedIndex;
         var list=drawings.Values.Where(d=>(d.Rank<990||group=="Saved hearts")&&(level<=0||d.Detail==level)&&terms.All(t=>d.Search.Contains(t))&&(group switch{
-            "All artwork"=>true,"Saved hearts"=>artLikes.Contains(d.Key),"Illustrations"=>d.Length>0,"Simple shapes"=>d.Length==0,_=>d.Tags.Contains(group)}));
+            "All artwork"=>true,"Saved hearts"=>artLikes.Contains(d.Key),"Illustrations"=>d.Length>0,"Simple shapes"=>d.Length==0&&!Personal(d.Key),_=>d.Tags.Contains(group)}));
         matches=(sortArt.SelectedIndex switch{
             1=>list.OrderBy(d=>d.Name),
             2=>list.OrderByDescending(d=>d.Score),
@@ -148,7 +149,7 @@ partial class Studio{
                 DockPanel.SetDock(label,Dock.Bottom);body.Children.Add(label);
                 var grid=new Grid();grid.Children.Add(path);body.Children.Add(grid);
                 button=new Button{Background=Paint(i%3==0?"#F5F1E8":"#F0F5F0"),Content=body,Padding=new Thickness(0),
-                    ToolTip=d.Name+"   •   "+d.Author+"\n"+d.Level+"   •   "+(d.Key.StartsWith("clip/")?"OpenClipart":d.Length>0?"Game-icons":"Font Awesome")+"\n"+string.Join("  ·  ",d.Tags.Take(4))+"\nRight-click to save or remove a heart"};
+                    ToolTip=d.Name+"   •   "+d.Author+"\n"+d.Level+"   •   "+(Personal(d.Key)?"Saved locally":d.Key.StartsWith("clip/")?"OpenClipart":d.Length>0?"Game-icons":"Font Awesome")+"\n"+string.Join("  ·  ",d.Tags.Take(4))+"\nRight-click to save or remove a heart"};
                 var heart=new TextBlock{Text=artLikes.Contains(d.Key)?"♥":"",Foreground=Paint("#AE4436"),HorizontalAlignment=HorizontalAlignment.Right,FontSize=16,Margin=new Thickness(2,0,7,0)};
                 grid.Children.Add(heart);
                 button.PreviewMouseRightButtonUp+=(_,e)=>{
@@ -167,8 +168,3 @@ partial class Studio{
         }
     }
 }
-
-
-
-
-

@@ -1,17 +1,48 @@
-OpenCut • Collections
+OpenCut
 Extract the entire folder and open OpenCut.exe on a Windows x64 computer. Keep the Assets folder and runtime files with the application.
+
+THE COLLECTION
+Choose from 23 projects or use Start blank for the full artwork library. Search cup, mitten, cottage or whale for shaped tags. The pen draws the details and the blade cuts the outside and hanging opening. Thread ribbon through the cup handle.
+
+CUT AREA
+The 12-inch mat has an 11.5 × 11.5 inch usable area in this build. A smaller canvas limits the available space. Keep the cut inside the dashed line. Red artwork extends outside the cut area. Make and cut exports stay disabled until the design fits. Center design moves the layout together. Resize to fit scales the complete layout. Save project keeps an editable draft.
+
+START BLANK FOR LAYERS
+Drag a library thumbnail onto the white sheet, or click it to add near the center. Each graphic is separate. Choose + Text for each line and change its font in the right panel. Select overlapping items in Layers. Use Center to line up an item with the middle of the sheet. Templates still use click to replace their main graphic.
+
+Set canvas width and height in inches or millimeters and press Apply. SVG exports are cropped to the finished cut. Finished width scales the whole design.
+
+SELECT AND ARRANGE
+Hold the middle mouse button and drag to pan. Scroll to zoom. Left-drag from empty space to select layers touched by the box. Shift-drag adds to the selection. Escape cancels the gesture. Fit brings the whole design back into view. Shift-click or Ctrl-click artwork to add or remove layers. Ctrl+A with the canvas focused selects visible unlocked pieces. Use the layer list to reach covered, hidden or locked items. Group preserves relative positions when moving, rotating or resizing. Ungroup to edit individual text layers. Front and Back control stacking. Lock protects from edits. Hidden layers stay in saved projects but are excluded from cuts. Snap uses 1/4 inch or 5 mm increments from the sheet corner. Space X and Space Y distribute three or more selections.
+
+SHAPE TOOLS
+Combine works on selected layers. Weld unites them. Intersect keeps their shared area. Subtract cuts the upper shapes from the backmost shape. Slice separates two overlapping layers into pieces. Offset adds a separate contour. Enter a positive number in mm for an outer border or a negative number for an inset. Combine converts text to outlines. Undo restores editable layers.
+
+MATERIALS
+Use the swatches under Offset to set the selected material color. Save mats makes a ZIP of SVG sheets organized by color, with 3 mm gaps and up to 3 mm borders. Same-color grouped pieces keep their arrangement. Other pieces are packed in rows without rotation. Use Export SVG to retain the complete layout. Stencil and thickened finishes produce a single combined cut. Check the machine's actual cut area before cutting.
+
+IMPORT
+Import SVG accepts filled paths, rectangles, ellipses, circles, polygons and simple transformed groups. Expand fonts, strokes and effects to plain filled paths first. Multi-part SVGs start grouped. Ungroup to edit their layers.
+
+PHOTO TRACE
+Use Trace a photo or sketch. Compare the original, overlay and vector. Drag in Vector or Overlay to erase marks or restore the source. Lock in vector adds the result. In Start blank it is a normal layer with Cut this shape out and Combine. On a template it replaces the main illustration. Edit trace reopens the source until you combine or flatten the layer.
+This project only is the default. Also save to My artwork stores the titled vector locally under %LOCALAPPDATA%\OpenCut\My artwork. Find it in the artwork category menu. The original image stays in the editable project and autosave.
+Use a clean, high contrast image. Smooth curves fits cubic curves to edges. Choose Fine detail for small features or Reduce noise for speckled photos. Adjust the threshold and inspect holes and thin lines at high zoom. Use Export SVG with a standalone trace and Keep the design or Join overlaps to retain cubic curves. Combining, stamping and mat layout may convert curves into short line segments.
+
+EDIT ON THE CANVAS
+Select a picture, lettering or shape and drag to move it. Drag a corner to resize proportionally or the round handle to rotate. Flip affects the selection. Invert changes the whole design into a stencil. Use the wheel to zoom and Fit to bring everything back into view. Arrow keys nudge the selection. Shift moves it farther. Escape cancels a drag. Check the finished dimensions below the canvas before exporting.
 
 LOOK FOR A DESIGN
 Scroll through projects or choose Start blank. On the left, try floral, Christmas, butterfly or woodland. Choose Enlarge to compare bigger previews. Right-click an illustration to save a heart. Click it to use it. Choose Saved hearts in the menu to see your collection. The × clears both search and category. Choose New illustrations for the latest additions, or Studio picks for a shorter selection. In the enlarged view choose Simple, Detailed or Intricate. The level estimates outline length, contour count and small details. It cannot guarantee a clean cut at every size. Reset the filters with ×. Very detailed drawings often work better at a larger size. Inspect small isolated pieces and test on scrap.
 
 YOUR FIRST STENCIL
-Choose Start blank. Type Bloom and search leaf. Pick a leaf. Choose Cardstock cutout. Under What should stay? select Cut out of a circle and Keep centers attached. The color is the paper you keep. White areas come out. Inspect narrow joins before cutting. The count is an estimate. Automatic bridges are limited to shapes with up to 300 contours.
+Choose Start blank. Choose + Text and type Bloom and search leaf. Pick a leaf. Choose Cardstock cutout. Under What should stay? select Cut out of a circle and Keep centers attached. The color is the paper you keep. White areas come out. Inspect narrow joins before cutting. The count is an estimate. Automatic bridges are limited to shapes with up to 300 contours.
 Keep this art turns words and artwork into one movable piece. Use the piece menu to select a piece and the sliders to move, rotate or resize it. Add a circle or box and choose Cut this shape out to punch a hole.
 Use a scrap compares upright and rotated rows of identical copies, up to 100. It assumes a quarter inch margin. Check the actual cutting preview.
 Trace a photo or sketch works best with bold shapes and clean backgrounds. Remove plain background samples the upper-left pixel. Check intricate designs, especially small lettering. Make a test cut before committing valuable material.
 
 YOUR FIRST PAPER PROJECT
-Choose Paper workshop from the collections. Try Wander often. Edit the words and graphic. View each paper layer in the menu above the preview. Choose Make this and Save cut files to create numbered SVGs, an editable project and a guide note. Import each SVG separately. For the final sheet, choose Draw > Pen for the dark art only and Attach it to the Basic Cut shape. Pen lettering is outlined. Follow the steps through assembly. Folds are made by hand. Check size, placement, operation and tool choices before cutting.
+Choose Paper landscapes from the collections. Try Alpine dawn. Edit the words and graphic. View each paper layer in the menu above the preview. Choose Make this and Save cut files to create numbered SVGs, an editable project and a guide note. Import each SVG separately. For the final sheet, choose Draw > Pen for the dark art only and Attach it to the Basic Cut shape. Pen lettering is outlined. Follow the steps through assembly. Folds are made by hand. Check size, placement, operation and tool choices before cutting.
 
 YOUR FILES
 Save project keeps an editable .opencut file. The most recent valid design and favorite lists are stored in %LOCALAPPDATA%\OpenCut. A project or recovery file can contain a small copy of your photo. Designs using additional Windows fonts require those fonts on the other PC.
@@ -29,4 +60,3 @@ Cardstock https://help.cricut.com/hc/en-us/articles/20870548437527
 OpenClipart and Game-icons artwork credits appear in Assets/Graphics.tsv, Assets/Illustration-credits.txt and exported SVG metadata. Preserve the required artist attribution when sharing.
 Simple graphics adapted from Font Awesome Free 6.7.2 by Fonticons, Inc. https://fontawesome.com/ under CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 Decorative fonts from https://github.com/google/fonts under the SIL Open Font License. See Assets for license files. Product mockup backgrounds generated with AI.
-

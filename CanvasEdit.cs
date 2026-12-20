@@ -31,7 +31,7 @@ partial class Studio{
     static Point Corner(Rect b,int n)=>new(n==1||n==4?b.Left:b.Right,n<=2?b.Top:b.Bottom);
     void RestoreBoard(Design d){
         artPose=d.ArtPose??new();textPose=d.TextPose??new();
-        selected=d.Icon!=""||d.Image!=null?ArtId:d.Words!=""?TextId:(d.Pieces?.Length??0)-1;
+        selected=d.Icon!=""||d.Image!=null||d.Vector!=null?ArtId:d.Words!=""?TextId:(d.Pieces?.Length??0)-1;
         previousFinish=1;automaticFit=true;span=0;focus=new();
     }
     static Geometry TransformArt(Geometry geometry,Pose pose){
@@ -307,7 +307,7 @@ partial class Studio{
         }
         double gap=free?Zoom*(matUnit.SelectedIndex==0?25.4:10)/BoardScale:Zoom*10;while(gap<16)gap*=2;
         var grid=Paint("#EDF1EE");
-        
+
         var gridStart=free?new Rect(ScreenPoint(Material().TopLeft),ScreenPoint(Material().BottomRight)).TopLeft:origin;
         for(double x=gridStart.X%gap;x<board.ActualWidth;x+=gap)Line(new(x,0),new(x,board.ActualHeight),grid);
         for(double y=gridStart.Y%gap;y<board.ActualHeight;y+=gap)Line(new(0,y),new(board.ActualWidth,y),grid);
@@ -369,10 +369,3 @@ partial class Studio{
         }
     }
 }
-
-
-
-
-
-
-

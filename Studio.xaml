@@ -19,7 +19,7 @@
 <DockPanel>
 <TextBlock DockPanel.Dock="Top" Style="{StaticResource head}" Text="Choose artwork"/>
 <StackPanel x:Name="traceSection" DockPanel.Dock="Top"><Button DockPanel.Dock="Top" x:Name="photo" Content="＋   Trace a photo or sketch" Background="#FBE5D9" Margin="0,15,0,0"/>
-<StackPanel DockPanel.Dock="Top" x:Name="traceTools" Visibility="Collapsed">
+<Button x:Name="editTrace" Content="Edit trace" Margin="0,6,0,0" Visibility="Collapsed"/><StackPanel DockPanel.Dock="Top" x:Name="traceTools" Visibility="Collapsed">
 <TextBlock Text="Move to keep more or less detail" Margin="0,10,0,4"/><Slider x:Name="threshold" Minimum="1" Maximum="254" Value="150"/><ComboBox x:Name="smoothness" SelectedIndex="1" Margin="0,5"><ComboBoxItem>Fine detail</ComboBoxItem><ComboBoxItem>Smooth curves</ComboBoxItem><ComboBoxItem>Reduce noise</ComboBoxItem></ComboBox><Button x:Name="autoTrace" Content="Find contrast" Padding="6,3"/><CheckBox x:Name="isolate" Content="Remove plain background" Margin="0,5"/><CheckBox x:Name="invert" Content="Keep light areas instead"/></StackPanel>
 </StackPanel>
 <Grid DockPanel.Dock="Top" Margin="0,10,0,6">
@@ -158,27 +158,3 @@
 <TextBlock Margin="0,16,0,0" Foreground="#566D64" TextWrapping="Wrap" Text="You control each step. OpenCut does not monitor the machine. Follow the prompts in Design Space."/>
 </StackPanel></ScrollViewer></Border></Grid></DockPanel></Border>
 </Grid></Window>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

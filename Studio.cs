@@ -74,9 +74,8 @@ partial class Studio:Window {
         photo.Click+=(_,_)=>Attempt(()=>{
             var d=new OpenFileDialog{Filter="Photos and drawings|*.jpg;*.jpeg;*.png;*.bmp"};
             if(d.ShowDialog(this)!=true)return;
-            photoData=Photo.Read(d.FileName);extra.Clear();selected=ArtId;artPose=new();
-            icon="";traceTools.Visibility=Visibility.Visible;
-            threshold.Value=150;invert.IsChecked=false;Refresh();
+            var image=Photo.Read(d.FileName);
+            TraceWindow(new TraceSource(image,image.AutoThreshold(),false,false,1,Array.Empty<TraceStroke>()),Path.GetFileNameWithoutExtension(d.FileName));
         });
         export.Click+=(_,_)=>SaveSvg();
         save.Click+=(_,_)=>Attempt(()=>{
@@ -88,7 +87,7 @@ partial class Studio:Window {
             if(d.ShowDialog(this)==true){LoadDesign(JsonSerializer.Deserialize<Design>(File.ReadAllText(d.FileName))!);EnterStudio();}
         });
         projects.SelectedIndex=0;
-        Preset();Gallery();InitLibrary();InitTools();InitBoard();InitLayers();InitWorkshop();fitCut.Click+=(_,_)=>FitToCut();smoothness.SelectionChanged+=(_,_)=>Refresh();
+        Preset();Gallery();InitLibrary();InitTools();InitBoard();InitLayers();InitWorkshop();editTrace.Click+=(_,_)=>Attempt(EditTrace);fitCut.Click+=(_,_)=>FitToCut();smoothness.SelectionChanged+=(_,_)=>Refresh();
     }
     void SaveSvg()=>Attempt(()=>{
             if(!Inside())return;if(Kit){SaveKit();return;}
@@ -99,10 +98,11 @@ partial class Studio:Window {
         try{work();}catch(Exception ex){MessageBox.Show(this,ex.Message,"Couldn’t finish this step");}
     }
     void Pick(string key){
-        extra.Clear();selected=ArtId;photoData=null;icon=key;traceTools.Visibility=Visibility.Collapsed;Refresh();
+        if(Personal(key)){CommitTrace(new Piece(drawings[key].Name,Artwork(key).ToString(Inv),0,0,85,0,false,key,Curves:true));return;}
+        templateVector=null;extra.Clear();selected=ArtId;photoData=null;icon=key;traceTools.Visibility=Visibility.Collapsed;Refresh();
     }
-    record Design(int Project,string Words,string Icon,string Font,double Millimeters,int Unit,int Layout,double Size,string Color,bool Mirror,Photo? Image,double Threshold,bool Light,int Product=-1,int Finish=0,double Bend=0,Piece[]? Pieces=null,bool Isolate=false,bool Blank=false,bool Bridges=false,int Medium=0,Pose? ArtPose=null,Pose? TextPose=null,double MatWidth=304.8,double MatHeight=304.8,int Smooth=1,double LastScale=1.016,string Tag="",int Edition=0);
-    Design Current()=>new(projects.SelectedIndex,words.Text,icon,((TypefaceChoice)fonts.SelectedItem).Name,Millimeters(),units.SelectedIndex,layout.SelectedIndex,size.Value,color,mirror.IsChecked==true,photoData,threshold.Value,invert.IsChecked==true,product,finish.SelectedIndex,curve.Value,parts,isolate.IsChecked==true,free,bridges.IsChecked==true,medium.SelectedIndex,artPose,textPose,matWidth,matHeight,smoothness.SelectedIndex,lastScale,tagStyle,edition);
+    record Design(int Project,string Words,string Icon,string Font,double Millimeters,int Unit,int Layout,double Size,string Color,bool Mirror,Photo? Image,double Threshold,bool Light,int Product=-1,int Finish=0,double Bend=0,Piece[]? Pieces=null,bool Isolate=false,bool Blank=false,bool Bridges=false,int Medium=0,Pose? ArtPose=null,Pose? TextPose=null,double MatWidth=304.8,double MatHeight=304.8,int Smooth=1,double LastScale=1.016,string Tag="",int Edition=0,Piece? Vector=null);
+    Design Current()=>new(projects.SelectedIndex,words.Text,icon,((TypefaceChoice)fonts.SelectedItem).Name,Millimeters(),units.SelectedIndex,layout.SelectedIndex,size.Value,color,mirror.IsChecked==true,photoData,threshold.Value,invert.IsChecked==true,product,finish.SelectedIndex,curve.Value,parts,isolate.IsChecked==true,free,bridges.IsChecked==true,medium.SelectedIndex,artPose,textPose,matWidth,matHeight,smoothness.SelectedIndex,lastScale,tagStyle,edition,templateVector);
     double Millimeters()=>double.TryParse(width.Text,NumberStyles.AllowDecimalPoint,CultureInfo.CurrentCulture,out double val)?val*(units.SelectedIndex==0?25.4:1):0;
     void Preset(){
         var r=recipes[projects.SelectedIndex];
@@ -114,7 +114,7 @@ partial class Studio:Window {
         Paint(d.Color);foreach(var p in d.Pieces??Array.Empty<Piece>())if(p.Ink!=null)Paint(p.Ink);
         busy=true;
         try{
-            edition=d.Edition;tagStyle=d.Tag;free=d.Blank;RestoreBoard(d);RestoreMat(d);kitSheets.SelectedIndex=-1;product=d.Product>=0&&d.Product<items.Length?d.Product:-1;
+            templateVector=d.Vector;edition=d.Edition;tagStyle=d.Tag;free=d.Blank;RestoreBoard(d);RestoreMat(d);kitSheets.SelectedIndex=-1;product=d.Product>=0&&d.Product<items.Length?d.Product:-1;
             projects.SelectedIndex=d.Project;tip.Text=product<0?recipes[d.Project].hint:items[product].Hint;
             export.Content=Kit?"Save cut files":"Export SVG   ↗";
             kitSheets.Visibility=Kit?Visibility.Visible:Visibility.Collapsed;
@@ -158,7 +158,7 @@ partial class Studio:Window {
             if(capture!=null){
                 m.Translate(-mm/2,-h*factor/2);m.Scale(100/mm,100/mm);
                 var obj=source.Clone();obj.Transform=new MatrixTransform(m);
-                capture(ReferenceEquals(source,art)?ArtId:TextId,d.Image!=null&&ReferenceEquals(source,art)?CurvePath(source,m):obj.GetFlattenedPathGeometry(.008,ToleranceType.Absolute));
+                capture(ReferenceEquals(source,art)?ArtId:TextId,(d.Image!=null||d.Vector!=null)&&ReferenceEquals(source,art)?CurvePath(source,m):obj.GetFlattenedPathGeometry(.008,ToleranceType.Absolute));
             }
             group.Children.Add(g);
         }
@@ -177,7 +177,7 @@ partial class Studio:Window {
         stamp.IsEnabled=false;scraps.IsEnabled=false;make.IsEnabled=false;svg=null;save.IsEnabled=export.IsEnabled=false;preview.Data=null;mock.Content=null;preview.Fill=null;preview.Stroke=null;preview.StrokeThickness=0;
         double mm=Millimeters();
         if(!(mm>=1&&mm<=2000)){info.Text="Choose a width from 1 to 2,000 mm (0.04 to 78.74 inches).";return;}
-        var art=photoData?.Trace(threshold.Value,invert.IsChecked==true,isolate.IsChecked==true,smoothness.SelectedIndex)??Artwork(icon);
+        var art=templateVector!=null?Geometry.Parse(templateVector.Path):photoData?.Trace(threshold.Value,invert.IsChecked==true,isolate.IsChecked==true,smoothness.SelectedIndex)??Artwork(icon);
         var path=Compose(Current() with {Mirror=false},art,((TypefaceChoice)fonts.SelectedItem).Family,out double actualHeight,CaptureSource);
         sourceShape=path;
         stamp.IsEnabled=path!=null;
@@ -230,7 +230,7 @@ partial class Studio:Window {
         if(preview.Data.FillContains(new Point(Millimeters()/2,Millimeters()/2)))throw new Exception("Trace hole");
         width.Text="0";if(export.IsEnabled)throw new Exception("Validation");
         projects.SelectedIndex=0;
-        TestLibrary();TestHistory();TestCanvas();TestAdvanced();TestWorkshop();LoadDesign(ideas.First(i=>i.Design.Product==8).Design);Snapshot("library.png");scroll.ScrollToEnd();UpdateLayout();ProjectRows();if(!shown.ContainsKey(filtered.Count-1))throw new Exception("Project scroll");scroll.ScrollToTop();EnterStudio();Snapshot("designer.png");StartGuide();step=4;RenderStep();Snapshot("guide.png");}
+        TestLibrary();TestHistory();TestCanvas();TestAdvanced();TestTraceEditor();TestWorkshop();LoadDesign(ideas.First(i=>i.Design.Product==8).Design);Snapshot("library.png");scroll.ScrollToEnd();UpdateLayout();ProjectRows();if(!shown.ContainsKey(filtered.Count-1))throw new Exception("Project scroll");scroll.ScrollToTop();EnterStudio();Snapshot("designer.png");StartGuide();step=4;RenderStep();Snapshot("guide.png");}
     void Snapshot(string filename){
         var surface=(FrameworkElement)Content;surface.Width=1112;surface.Height=744;surface.Measure(new Size(1160,780));surface.Arrange(new Rect(0,0,1160,780));surface.UpdateLayout();
         var bitmap=new System.Windows.Media.Imaging.RenderTargetBitmap(1160,780,96,96,PixelFormats.Pbgra32);
@@ -248,33 +248,3 @@ partial class Studio:Window {
         }catch(Exception e){Console.Error.WriteLine(e);return 1;}
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

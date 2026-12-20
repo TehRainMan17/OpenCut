@@ -1,0 +1,49 @@
+<Window x:Class="TraceEditor" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="OpenCut • Trace studio" Width="990" Height="735" MinWidth="750" MinHeight="540" Background="#F8F5EF" Foreground="#203F39" WindowStartupLocation="CenterOwner" FontSize="14">
+<DockPanel Margin="22,16">
+<DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
+<TextBlock Text="Trace a photo or sketch" FontFamily="Georgia" FontSize="26"/>
+<TextBlock x:Name="dimensions" TextAlignment="Right" VerticalAlignment="Center"/>
+</DockPanel>
+<DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
+<StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+<Button Content="Cancel" IsCancel="True" Margin="8,0"/>
+<Button x:Name="commit" Content="Lock in vector" Background="#20594D" Foreground="White" IsEnabled="False"/>
+</StackPanel>
+<TextBlock x:Name="message" TextWrapping="Wrap" VerticalAlignment="Center"/>
+</DockPanel>
+<Border DockPanel.Dock="Right" Background="White" Width="290" Margin="16,0,0,0" CornerRadius="16" Padding="16">
+<ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="0,0,6,0">
+<TextBlock FontFamily="Georgia" FontSize="21" Text="Fine-tune edges"/>
+<DockPanel Margin="0,14,0,4"><Button DockPanel.Dock="Right" Content="Auto" x:Name="auto" Padding="10,4"/><TextBlock x:Name="contrast" VerticalAlignment="Center"/></DockPanel>
+<Slider x:Name="level" Minimum="1" Maximum="254" IsSnapToTickEnabled="True"/>
+<ComboBox x:Name="mode" Margin="0,10"><ComboBoxItem>Fine detail</ComboBoxItem><ComboBoxItem>Smooth curves</ComboBoxItem><ComboBoxItem>Reduce noise</ComboBoxItem></ComboBox>
+<CheckBox x:Name="light" Content="Keep light areas"/>
+<CheckBox x:Name="isolate" Content="Remove plain background" Margin="0,9,0,0" ToolTip="Sample the top left corner as background"/>
+<Separator Margin="0,14"/>
+<TextBlock FontFamily="Georgia" FontSize="21" Text="Clean up"/>
+<UniformGrid Columns="2" Margin="0,12,0,8"><RadioButton x:Name="erase" Content="Erase" IsChecked="True" GroupName="brush"/><RadioButton x:Name="restore" Content="Restore" GroupName="brush"/></UniformGrid>
+<TextBlock x:Name="brushLabel"/><Slider x:Name="brush" Minimum="1" Maximum="120" Value="18" IsSnapToTickEnabled="True" Margin="0,4"/>
+<UniformGrid Columns="2"><Button Content="Undo stroke" x:Name="undo" Padding="4,7" Margin="0,0,3,0"/><Button Content="Clear edits" x:Name="clear" Padding="4,7" Margin="3,0,0,0"/></UniformGrid>
+<Separator Margin="0,14"/>
+<TextBlock FontFamily="Georgia" FontSize="21" Text="Use this vector"/>
+<RadioButton Content="This project only" GroupName="save" IsChecked="True" Margin="0,10,0,8"/>
+<RadioButton x:Name="save" Content="Also save to My artwork" GroupName="save"/>
+<TextBlock Text="Vector title" Margin="0,9,0,0"/><TextBox x:Name="titleBox" MaxLength="70" Margin="0,3,0,4" ToolTip="Required to save in My artwork" />
+<TextBlock TextWrapping="Wrap" FontSize="12" Foreground="#536E62" Text="The project keeps a copy of your image for later edits. My artwork stores only the finished vector on this PC."/>
+</StackPanel></ScrollViewer></Border>
+<DockPanel>
+<WrapPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+<ComboBox x:Name="view" SelectedIndex="0" Width="135"><ComboBoxItem>Vector</ComboBoxItem><ComboBoxItem>Original</ComboBoxItem><ComboBoxItem>Overlay</ComboBoxItem></ComboBox>
+<Button Content="−" x:Name="minus" Margin="8,0,3,0"/><Button Content="+" x:Name="plus"/><Button Content="Fit" x:Name="fit" Margin="4,0"/>
+<TextBlock x:Name="zoomLabel" VerticalAlignment="Center" Margin="6,0"/>
+</WrapPanel>
+<Border Background="#E2EBE6" CornerRadius="12" Padding="8">
+<ScrollViewer x:Name="scroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+<Viewbox x:Name="zoomBox"><Canvas x:Name="stage" Background="White" ClipToBounds="True" Cursor="Cross">
+<Image x:Name="original" IsHitTestVisible="False" Stretch="Fill"/>
+<Path x:Name="vector" Fill="#20594D" IsHitTestVisible="False"/>
+<Polyline x:Name="trail" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" IsHitTestVisible="False" Opacity=".72"/>
+<Ellipse x:Name="ring" Stroke="#E17846" IsHitTestVisible="False" Visibility="Hidden"/>
+</Canvas></Viewbox>
+</ScrollViewer></Border></DockPanel>
+</DockPanel></Window>
