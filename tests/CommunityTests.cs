@@ -112,9 +112,15 @@ partial class Studio {
             throw new Exception("Editor share action did not open submission form");
         Snapshot(System.IO.Path.Combine(AppContext.BaseDirectory,"submission.png"));
         var design=Shareable(Current());
-        Call<object>("publish",new{title="Desktop sample",design});
+        var publishFields=form.Children.OfType<TextBox>().ToArray();
+        publishFields[0].Text="Desktop sample";
+        publishFields[1].Text="Paper";
+        Click("Publish project");
+        if(!status.Text.Contains("accept"))throw new Exception("Missing terms confirmation");
+        form.Children.OfType<CheckBox>().Single().IsChecked=true;
+        Click("Publish project");
+        if(!status.Text.StartsWith("Published."))throw new Exception(status.Text);
         if(Call<Listing[]>("feed",new{before=0}).Length!=1)throw new Exception("Project was not published immediately");
-        Click("Browse community projects");
         Snapshot(System.IO.Path.Combine(AppContext.BaseDirectory,"community-gallery.png"));
         if(form.Children.OfType<System.Windows.Controls.Primitives.UniformGrid>().Single().Children.Count!=1)
             throw new Exception("Published card missing from gallery");
@@ -128,9 +134,20 @@ partial class Studio {
             if(updated.vote!=expected||updated.upvotes-updated.downvotes!=expected)throw new Exception("Vote mismatch");
         }
         Vote(0,1);Vote(1,-1);Vote(1,0);
+        card.Children.OfType<Button>().Single(b=>Equals(b.Content,"Edit or delete")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        WaitForForm();
+        var editFields=form.Children.OfType<TextBox>().ToArray();
+        if(editFields[1].Text!="Paper")throw new Exception("Published tags missing");
+        editFields[0].Text="Updated title";
+        editFields[1].Text="Craft, Paper";
+        Click("Save changes");
         var row=Call<Listing[]>("feed",new{before=0}).Single();
+        if(!row.owned||row.title!="Updated title"||row.tags.Length!=2||form.Children.OfType<System.Windows.Controls.Primitives.UniformGrid>().Single().Children.Count!=1)
+            throw new Exception("Updated project missing");
         LoadDesign(CommunityDesign(row.design));
         if(row.author!=credentials.name||Shareable(Current())!=design||preview.Data==null)throw new Exception("Project mismatch");
+        Call<object>("delete-project",new{row.id});
+        if(Call<Listing[]>("feed",new{before=0}).Length!=0)throw new Exception("Deleted project still listed");
         Call<object>("logout",new{});
         try{Call<Listing[]>("feed",new{before=0});throw new Exception("Session still active");}
         catch(HttpRequestException e)when(e.StatusCode==HttpStatusCode.Unauthorized){}

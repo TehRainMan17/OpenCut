@@ -11,7 +11,7 @@ using System.Windows.Controls;
 partial class Studio {
     record Shared(string Words,string Icon,string Font,double Millimeters,int Layout,double Size,string Color,bool Mirror,double Bend);
     record Votes(int upvotes,int downvotes,int vote);
-    record Listing(long id,string title,string author,Shared design,int upvotes,int downvotes,int vote){
+    record Listing(long id,string title,string author,Shared design,int upvotes,int downvotes,int vote,bool owned,string[] tags){
         public override string ToString()=>$"{title}   ·   @{author}\n{design.Words}   {design.Icon}   ·   {design.Font}   ·   {design.Millimeters:0.#} mm";
     }
     record Login(string token,long expires=0);
@@ -297,6 +297,44 @@ partial class Studio {
             }
             DrawBoth();
         }
+        int view=0;
+        Listing[] displayed=Array.Empty<Listing>();
+        TextBox TagField(string[] tags){
+            Note("Tags (optional) • Separate up to 8 tags with commas");
+            var input=new TextBox{Text=string.Join(", ",tags),MaxLength=210};
+            panel.Children.Add(input);
+            return input;
+        }
+        bool Metadata(TextBox title,TextBox input,out string[] tags){
+            tags=input.Text.Split(',',StringSplitOptions.TrimEntries|StringSplitOptions.RemoveEmptyEntries)
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            if(string.IsNullOrWhiteSpace(title.Text)){status.Text="Enter a project title first.";return false;}
+            if(tags.Length>8||tags.Any(t=>t.Length>24||!Regex.IsMatch(t,@"\A[\p{L}\p{N}][\p{L}\p{M}\p{N} _-]*\z"))){
+                status.Text="Use up to 8 tags of 24 characters each. Start with a letter or number. Spaces, hyphens and underscores are allowed.";return false;
+            }
+            return true;
+        }
+        Task Manage(Listing row){
+            Reset();status.Text="";heading.Text="Edit project";subtitle.Text="Changes are visible to everyone in the community.";
+            Note("Project title");
+            var title=new TextBox{Text=row.title,MaxLength=60};panel.Children.Add(title);
+            var input=TagField(row.tags);
+            ActionButton("Save changes",async ()=>{
+                if(!Metadata(title,input,out var tags))return;
+                await Send<object>("edit-project",new{row.id,title=title.Text.Trim(),tags});
+                view=2;await Browse();
+            },true);
+            ActionButton("Cancel",Browse);
+            Note("Deleting removes this listing and its votes. Saved copies are unaffected.");
+            ActionButton("Delete project",async ()=>{
+                if(MessageBox.Show(this,$"Permanently delete “{row.title}” and its votes?","Delete community project",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes){
+                    status.Text="";return;
+                }
+                await Send<object>("delete-project",new{row.id});
+                view=2;await Browse();
+            }).Foreground=errorInk;
+            return Task.CompletedTask;
+        }
         async Task Browse(){
             sharing=false;
             Reset();
@@ -310,7 +348,7 @@ partial class Studio {
                 var button=ActionButton(label,action,primary,actions);
                 button.Margin=new Thickness(8,0,0,0);button.Padding=new Thickness(14,9,14,9);
             }
-            var sorting=new ComboBox{ItemsSource=new[]{"Most upvoted","Newest"},SelectedIndex=0,Width=170,
+            var sorting=new ComboBox{ItemsSource=new[]{"Most upvoted","Newest","My projects"},SelectedIndex=view,Width=170,
                 ToolTip="Most upvoted ranks by upvotes minus downvotes, then newest."};
             System.Windows.Automation.AutomationProperties.SetName(sorting,"Sort community projects");
             actions.Children.Add(sorting);
@@ -339,44 +377,52 @@ partial class Studio {
             older.Margin=new Thickness(10,6,0,0);older.Visibility=Visibility.Collapsed;
             async Task Page(long before){
                 Listing[] rows;
-                try{rows=await Send<Listing[]>("feed",new{before,sort=sorting.SelectedIndex==0?"top":"newest",score=before==0?0:nextScore});}
+                try{rows=await Send<Listing[]>("feed",new{before,sort=view switch{2=>"mine",1=>"newest",_=>"top"},score=before==0?0:nextScore});}
                 catch{caption.Text="Couldn’t load projects";hint.Text="Check your connection and choose Refresh.";throw;}
                 if(rows.Length==0&&before>0){
                     older.Visibility=Visibility.Collapsed;status.Text="No more projects.";return;
                 }
                 gallery.Children.Clear();
+                displayed=rows;
                 placeholder.Visibility=rows.Length==0?Visibility.Visible:Visibility.Collapsed;
-                caption.Text="No published projects yet";
+                caption.Text=view==2?"You haven’t published any projects yet":"No published projects yet";
                 hint.Text="Create a design in the studio, then choose Share project to publish it.";
                 start.Visibility=Visibility.Visible;
-                int skipped=0;
+                int unavailable=0;
                 foreach(var row in rows){
-                    try{
-                        var design=CommunityDesign(row.design);
                         var card=new StackPanel();
-                        card.Children.Add(Preview(design,148));
+                        Design? design=null;
+                        try{
+                            design=CommunityDesign(row.design);
+                            card.Children.Add(Preview(design,148));
+                        }catch(Exception){
+                            unavailable++;design=null;
+                            card.Children.Add(new TextBlock{Text="Preview unavailable",Height=148,TextAlignment=TextAlignment.Center,Padding=new Thickness(0,60,0,0)});
+                        }
                         card.Children.Add(new TextBlock{Text=row.title,FontWeight=FontWeights.SemiBold,FontSize=16,Margin=new Thickness(0,10,0,4),TextTrimming=TextTrimming.CharacterEllipsis});
-                        card.Children.Add(new TextBlock{Text=$"@{row.author}   ·   {design.Millimeters:0.#} mm",Foreground=Paint("#536E62"),TextTrimming=TextTrimming.CharacterEllipsis});
+                        card.Children.Add(new TextBlock{Text=$"@{row.author}   ·   {row.design.Millimeters:0.#} mm",Foreground=Paint("#536E62"),TextTrimming=TextTrimming.CharacterEllipsis});
+                        if(row.tags is {Length:>0})card.Children.Add(new TextBlock{Text=string.Join("  ·  ",row.tags),TextWrapping=TextWrapping.Wrap,Foreground=Paint("#20594D"),Margin=new Thickness(0,5,0,0)});
                         VoteBar(card,row);
                         var tile=new Border{Child=card,Padding=new Thickness(12),Margin=new Thickness(5),CornerRadius=new CornerRadius(16),Background=Paint("#FFFFFF"),ToolTip=row.title};
-                        ActionButton("Open editable copy",()=>{
+                        if(design!=null)ActionButton("Open editable copy",()=>{
                             status.Text="";
                             if(MessageBox.Show(this,"Replace the current canvas? Save any changes first.","Open project",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes){
                                 LoadDesign(design);EnterStudio();
                             }
                             return Task.CompletedTask;
                         },false,card);
+                        if(row.owned)ActionButton("Edit or delete",()=>Manage(row),false,card);
                         gallery.Children.Add(tile);
-                    }catch(Exception){skipped++;}
                 }
                 next=rows.LastOrDefault()?.id??0;
                 nextScore=rows.Length==0?0:rows[^1].upvotes-rows[^1].downvotes;
                 refresh.Content=before==0?"Refresh":"First page";
                 older.Visibility=rows.Length==30?Visibility.Visible:Visibility.Collapsed;
-                status.Text=skipped>0?$"{skipped} projects could not be displayed.":rows.Length==0?"":rows.Length==1?"1 community project":$"{rows.Length} community projects";
+                status.Text=unavailable>0?$"Unavailable previews: {unavailable}.":rows.Length==0?"":rows.Length==1?"1 community project":$"{rows.Length} community projects";
                 scroller.ScrollToTop();
             }
-            sorting.SelectionChanged+=async (_,_)=>await Run(()=>Page(0));
+            gallery.Loaded+=async (_,_)=>{if(panel.IsEnabled&&panel.Children.Contains(gallery))await Run(()=>Page(0));};
+            sorting.SelectionChanged+=async (_,_)=>{view=sorting.SelectedIndex;await Run(()=>Page(0));};
             await Page(0);
         }
         void Share(){
@@ -397,26 +443,41 @@ partial class Studio {
             }
             Note("Project title");
             var title=new TextBox{MaxLength=60};panel.Children.Add(title);
+            var input=TagField(Array.Empty<string>());
+            var termsPath=System.IO.Path.Combine(AppContext.BaseDirectory,"COMMUNITY.txt");
+            if(!System.IO.File.Exists(termsPath)){
+                Note("Community terms are missing. Reinstall the complete OpenCut release to publish.");
+                ActionButton("Back to studio",ReturnToEditor);
+                return;
+            }
+            var terms=new TextBlock{Text=System.IO.File.ReadAllText(termsPath),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(10)};
+            panel.Children.Add(new Expander{Header="Read the community terms",Content=terms,Margin=new Thickness(0,10,0,6)});
+            var agree=new CheckBox{Content="I agree to the community terms and want to publish this project."};
+            panel.Children.Add(agree);
             ActionButton("Publish project",async ()=>{
-                if(string.IsNullOrWhiteSpace(title.Text)){status.Text="Enter a project title first.";return;}
+                if(!Metadata(title,input,out var tags))return;
+                if(agree.IsChecked!=true){status.Text="Review and accept the community terms before publishing.";return;}
                 Shared design;
                 try{design=Shareable(Current());}
                 catch(InvalidOperationException){status.Text="Use a standard lettering or icon project without layers, effects, custom placement or imports.";return;}
                 catch(FormatException){status.Text="Use up to 80 characters, a basic icon and a width of 1–600 mm.";return;}
-                var d=design;
-                status.Text="";
-                if(MessageBox.Show(this,$"Share “{title.Text}” with community members now?\nText: {d.Words}\nIcon: {d.Icon}\nIncludes font, color, width, layout, bend and mirror settings. \n\n{System.IO.File.ReadAllText(System.IO.Path.Combine(AppContext.BaseDirectory, "COMMUNITY.txt"))}","Publish project",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
-                try{await Send<object>("publish",new{title=title.Text,design});}
+                status.Text="Publishing…";
+                try{await Send<object>("publish",new{title=title.Text,design,tags});}
+                catch(HttpRequestException e)when((int?)e.StatusCode==400){
+                    status.Text="The server rejected the design. Check for line breaks, unsupported icons or invalid characters.";return;
+                }
                 catch(HttpRequestException e)when((int?)e.StatusCode==409){
-                    status.Text="You already published this design.";return;
+                    view=2;await Browse();
+                    status.Text="Already published. Choose Edit or delete on the existing project.";return;
                 }
                 catch(HttpRequestException e)when((int?)e.StatusCode==429){
                     status.Text="Submission limit reached. Allow up to 3 per minute and 10 per day.";return;
                 }
-                sharing=false;Reset();heading.Text="Project published";subtitle.Text="Your project is live. Members can now open an editable copy and vote.";
-                status.Text="";
-                ActionButton("Back to studio",ReturnToEditor,true);
-                ActionButton("Browse community projects",Browse);
+                view=2;
+                await Browse();
+                status.Text=displayed.Any(r=>r.owned&&r.design==design)
+                    ?"Published. Your project is now visible to the community."
+                    :"The server accepted your project but it isn’t in My projects yet. Choose Refresh to check again.";
             },true);
             ActionButton("Back to studio",ReturnToEditor);
             ActionButton("Browse community projects",Browse);
