@@ -9,6 +9,24 @@ using System.Windows.Threading;
 
 partial class Studio {
     void TestCommunity(){
+        var testHost=new Uri("https://sessions.example.invalid");
+        var page=CommunityPage(testHost);
+        var signInPanel=(StackPanel)((ScrollViewer)page.Children[1]).Content;
+        var defaultAction=signInPanel.Children.OfType<Button>().Single(b=>b.IsDefault);
+        if(!Equals(defaultAction.Content,"Sign in"))throw new Exception("Enter must submit sign-in");
+        var temp=System.IO.Directory.CreateTempSubdirectory("OpenCut-session-");
+        try{
+            var store=new SessionStore(testHost,temp.FullName);
+            var first=new Login(new string('a',43),DateTimeOffset.UtcNow.AddDays(30).ToUnixTimeSeconds());
+            if(!store.Save(first)||new SessionStore(testHost,temp.FullName).Restore()!=first)
+                throw new Exception("Failed to restore protected session");
+            if(new SessionStore(new Uri("https://other.example.invalid"),temp.FullName).Restore()!=null)
+                throw new Exception("Wrong session origin");
+            var second=first with{token=new string('b',43)};
+            if(!store.Save(second)||store.Restore()!=second)throw new Exception("Session renewal");
+            if(!store.Forget()||store.Restore()!=null)throw new Exception("Local logout");
+            if(store.Save(first with{expires=1}))throw new Exception("Expired session stored");
+        }finally{temp.Delete(true);}
         for(int i=0;i<recipes.Length;i++){
             projects.SelectedIndex=i;
             Preset();

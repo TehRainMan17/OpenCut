@@ -13,7 +13,7 @@ partial class Studio {
     record Listing(long id,string title,string author,Shared design){
         public override string ToString()=>$"{title}   ·   @{author}\n{design.Words}   {design.Icon}   ·   {design.Font}   ·   {design.Millimeters:0.#} mm";
     }
-    record Login(string token);
+    record Login(string token,long expires=0);
     static readonly HttpClient hub=new(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false}){
         Timeout=TimeSpan.FromSeconds(15),MaxResponseContentBufferSize=262144
     };
@@ -60,6 +60,8 @@ partial class Studio {
         communityHost.Content=CommunityPage(host);
     }
     DockPanel CommunityPage(Uri host){
+        var store=host.Scheme==Uri.UriSchemeHttps?new SessionStore(host):null;
+        session??=store?.Restore()?.token;
         var panel=new StackPanel{Margin=new Thickness(10,0,10,12),MaxWidth=540};
         var frame=new DockPanel();
         bool sharing=false,shareQueued=false;
@@ -97,7 +99,7 @@ partial class Studio {
                         401=>"Sign in again or check your credentials.",403=>"Check your password or request a fresh email code.",503=>"Email is unavailable. Please try again later.",
                         409=>"Username or email already registered.",429=>"Request limit reached. Please wait and try again.",
                         400=>"Check your entries and design limits.",_=>"Could not reach the community server securely."};
-                    if((int?)ex.StatusCode==401 && session!=null){session=null;SignIn();}
+                    if((int?)ex.StatusCode==401 && session!=null){session=null;store?.Forget();SignIn();status.Text="Your session ended. Please sign in again.";}
                 }
                 catch(TaskCanceledException){status.Foreground=errorInk;status.Text="The server timed out. If you just registered, try signing in.";}
                 catch(Exception){status.Foreground=errorInk;status.Text="Could not complete this action. Check the server and project format.";}
@@ -194,7 +196,10 @@ partial class Studio {
                 Field(create?"Signup code • paste all 43 characters":"Password reset code",code);
                 if(create)panel.Children.Add(notify);
             }
-            ActionButton(create?"Create account":recover?"Reset password":"Sign in",async ()=>{
+            var remember=new CheckBox{Content="Keep me signed in on this PC for 30 days",IsChecked=true,Margin=new Thickness(0,10,0,6)};
+            if(!recover)panel.Children.Add(remember);
+            var submit=ActionButton(create?"Create account":recover?"Reset password":"Sign in",async ()=>{
+                bool saved=true;
                 CheckName();
                 var user=User();
                 if(create){
@@ -219,6 +224,7 @@ partial class Studio {
                         ?await Send<Login>("signup",new{name=user,password=password.Password,email=Address(),code=cleanCode,notify=notify.IsChecked==true})
                         :await Send<Login>("login",new{name=user,password=password.Password,invite=""});
                     session=login.token;
+                    if(store!=null)saved=remember.IsChecked==true?store.Save(login):store.Forget();
                 }catch(HttpRequestException e)when((int?)e.StatusCode==403&&(create||recover)){
                     Invalid(code,"The code did not match or has expired. Use the newest code for this account within 15 minutes.");return;
                 }catch(HttpRequestException e)when((int?)e.StatusCode==409&&create){
@@ -231,14 +237,17 @@ partial class Studio {
                 }
                 password.Clear();code.Clear();
                 try{
-                    if(sharing){Share();return;}
+                    if(sharing)Share();else{
                     await Browse();
-                    if(create)status.Text="Account created. "+status.Text;
+                        if(create)status.Text="Account created. "+status.Text;
+                    }
+                    if(!saved)status.Text="Signed in, but Windows could not update the saved session.";
                 }catch(Exception)when(create){
                     status.Foreground=errorInk;
                     status.Text="Account created. Projects could not load. Try Latest projects or sign in again.";
                 }
             },true);
+            submit.IsDefault=!create&&!recover;
             void Link(string label,string target)=>ActionButton(label,()=>{
                 SignIn(target,User());status.Text="";return Task.CompletedTask;
             });
@@ -381,8 +390,15 @@ partial class Studio {
             return Task.CompletedTask;
         }
         async Task Logout(){
-                try{await Send<object>("logout",new{});}
-                finally{session=null;SignIn();status.Text="Signed out locally.";}
+            var revoked=false;
+            try{await Send<object>("logout",new{});revoked=true;}
+            catch(HttpRequestException e){revoked=(int?)e.StatusCode==401;}
+            catch(TaskCanceledException){}
+            session=null;
+            var cleared=store?.Forget()??true;
+            SignIn();
+            status.Text=!cleared?"Could not remove the saved session from this computer.":
+                revoked?"Signed out.":"Signed out on this PC. The server could not confirm revocation.";
         }
         Task Settings(){
                 Reset();
