@@ -10,7 +10,8 @@ using System.Windows.Controls;
 
 partial class Studio {
     record Shared(string Words,string Icon,string Font,double Millimeters,int Layout,double Size,string Color,bool Mirror,double Bend);
-    record Listing(long id,string title,string author,Shared design){
+    record Votes(int upvotes,int downvotes,int vote);
+    record Listing(long id,string title,string author,Shared design,int upvotes,int downvotes,int vote){
         public override string ToString()=>$"{title}   ·   @{author}\n{design.Words}   {design.Icon}   ·   {design.Font}   ·   {design.Millimeters:0.#} mm";
     }
     record Login(string token,long expires=0);
@@ -153,7 +154,6 @@ partial class Studio {
             var name=new TextBox{Text=username,CharacterCasing=CharacterCasing.Lower};
             Field("Username • 3–24 letters, digits or underscores (saved lowercase)",name);
             var email=new TextBox();
-            var notify=new CheckBox{Content="Email me when a project is approved",Margin=new Thickness(0,12,0,8)};
             var password=new PasswordBox{Padding=new Thickness(9,7,9,7)};
             var code=new PasswordBox{Padding=new Thickness(9,7,9,7)};
             string? sentTo=null;
@@ -194,7 +194,6 @@ partial class Studio {
             if(create||recover){
                 panel.Children.Add(PasswordChecklist(password));
                 Field(create?"Signup code • paste all 43 characters":"Password reset code",code);
-                if(create)panel.Children.Add(notify);
             }
             var remember=new CheckBox{Content="Keep me signed in on this PC for 30 days",IsChecked=true,Margin=new Thickness(0,10,0,6)};
             if(!recover)panel.Children.Add(remember);
@@ -221,7 +220,7 @@ partial class Studio {
                         SignIn("login",user);status.Text="Password changed. Sign in with your new password.";return;
                     }
                     var login=create
-                        ?await Send<Login>("signup",new{name=user,password=password.Password,email=Address(),code=cleanCode,notify=notify.IsChecked==true})
+                        ?await Send<Login>("signup",new{name=user,password=password.Password,email=Address(),code=cleanCode,notify=false})
                         :await Send<Login>("login",new{name=user,password=password.Password,invite=""});
                     session=login.token;
                     if(store!=null)saved=remember.IsChecked==true?store.Save(login):store.Forget();
@@ -265,6 +264,39 @@ partial class Studio {
                 Height=height,ToolTip=font==null?"Preview uses a replacement font":design.Font,
                 Child=new System.Windows.Shapes.Path{Data=geometry,Fill=Paint(design.Color),Stretch=System.Windows.Media.Stretch.Uniform}};
         }
+        void VoteBar(Panel card,Listing row){
+            var bar=new System.Windows.Controls.Primitives.UniformGrid{Columns=2,Margin=new Thickness(0,3,0,0)};
+            card.Children.Add(bar);
+            var state=new Votes(row.upvotes,row.downvotes,row.vote);
+            Button up=null!,down=null!;
+            up=ActionButton("",()=>Cast(1),false,bar);
+            down=ActionButton("",()=>Cast(-1),false,bar);
+            up.Margin=new Thickness(0,6,3,0);
+            down.Margin=new Thickness(3,6,0,0);
+            void Draw(Button button,int choice,int count,string label){
+                bool selected=state.vote==choice;
+                button.Content=(choice==1?"▲  ":"▼  ")+count;
+                button.Background=Paint(selected?(choice==1?"#20594D":"#A12F20"):"#EBF1EC");
+                button.Foreground=Paint(selected?"#FFFFFF":"#20483F");
+                string action=selected?"Remove "+label.ToLowerInvariant():label;
+                button.ToolTip=action;
+                System.Windows.Automation.AutomationProperties.SetName(button,$"{action}, {count} total");
+            }
+            void DrawBoth(){
+                Draw(up,1,state.upvotes,"Upvote");
+                Draw(down,-1,state.downvotes,"Downvote");
+            }
+            async Task Cast(int direction){
+                var vote=state.vote==direction?0:direction;
+                try{state=await Send<Votes>("vote",new{row.id,vote});}
+                catch(HttpRequestException e)when((int?)e.StatusCode==404){
+                    status.Text="This project is unavailable. Refresh the gallery.";return;
+                }
+                DrawBoth();
+                status.Text=(vote==0?"Vote removed.":"Vote saved.")+" Refresh to update the ranking.";
+            }
+            DrawBoth();
+        }
         async Task Browse(){
             sharing=false;
             Reset();
@@ -278,6 +310,10 @@ partial class Studio {
                 var button=ActionButton(label,action,primary,actions);
                 button.Margin=new Thickness(8,0,0,0);button.Padding=new Thickness(14,9,14,9);
             }
+            var sorting=new ComboBox{ItemsSource=new[]{"Most upvoted","Newest"},SelectedIndex=0,Width=170,
+                ToolTip="Most upvoted ranks by upvotes minus downvotes, then newest."};
+            System.Windows.Automation.AutomationProperties.SetName(sorting,"Sort community projects");
+            actions.Children.Add(sorting);
             Tool("Share project",()=>{Share();return Task.CompletedTask;},true);
             Tool("Account",Settings);
             Tool("Sign out",Logout);
@@ -296,22 +332,22 @@ partial class Studio {
             panel.Children.Add(gallery);
             var paging=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Center};
             panel.Children.Add(paging);
-            long next=0;
+            long next=0; int nextScore=0;
             Button refresh=null!,older=null!;
             refresh=ActionButton("Refresh",()=>Page(0),false,paging);
-            older=ActionButton("Older projects   →",()=>Page(next),false,paging);
+            older=ActionButton("More projects   →",()=>Page(next),false,paging);
             older.Margin=new Thickness(10,6,0,0);older.Visibility=Visibility.Collapsed;
             async Task Page(long before){
                 Listing[] rows;
-                try{rows=await Send<Listing[]>("feed",new{before});}
+                try{rows=await Send<Listing[]>("feed",new{before,sort=sorting.SelectedIndex==0?"top":"newest",score=before==0?0:nextScore});}
                 catch{caption.Text="Couldn’t load projects";hint.Text="Check your connection and choose Refresh.";throw;}
                 if(rows.Length==0&&before>0){
-                    older.Visibility=Visibility.Collapsed;status.Text="No older projects.";return;
+                    older.Visibility=Visibility.Collapsed;status.Text="No more projects.";return;
                 }
                 gallery.Children.Clear();
                 placeholder.Visibility=rows.Length==0?Visibility.Visible:Visibility.Collapsed;
                 caption.Text="No published projects yet";
-                hint.Text="Create a design in the studio, then choose Share project to submit it for review.";
+                hint.Text="Create a design in the studio, then choose Share project to publish it.";
                 start.Visibility=Visibility.Visible;
                 int skipped=0;
                 foreach(var row in rows){
@@ -321,6 +357,7 @@ partial class Studio {
                         card.Children.Add(Preview(design,148));
                         card.Children.Add(new TextBlock{Text=row.title,FontWeight=FontWeights.SemiBold,FontSize=16,Margin=new Thickness(0,10,0,4),TextTrimming=TextTrimming.CharacterEllipsis});
                         card.Children.Add(new TextBlock{Text=$"@{row.author}   ·   {design.Millimeters:0.#} mm",Foreground=Paint("#536E62"),TextTrimming=TextTrimming.CharacterEllipsis});
+                        VoteBar(card,row);
                         var tile=new Border{Child=card,Padding=new Thickness(12),Margin=new Thickness(5),CornerRadius=new CornerRadius(16),Background=Paint("#FFFFFF"),ToolTip=row.title};
                         ActionButton("Open editable copy",()=>{
                             status.Text="";
@@ -333,11 +370,13 @@ partial class Studio {
                     }catch(Exception){skipped++;}
                 }
                 next=rows.LastOrDefault()?.id??0;
-                refresh.Content=before==0?"Refresh":"Latest projects";
+                nextScore=rows.Length==0?0:rows[^1].upvotes-rows[^1].downvotes;
+                refresh.Content=before==0?"Refresh":"First page";
                 older.Visibility=rows.Length==30?Visibility.Visible:Visibility.Collapsed;
                 status.Text=skipped>0?$"{skipped} projects could not be displayed.":rows.Length==0?"":rows.Length==1?"1 community project":$"{rows.Length} community projects";
                 scroller.ScrollToTop();
             }
+            sorting.SelectionChanged+=async (_,_)=>await Run(()=>Page(0));
             await Page(0);
         }
         void Share(){
@@ -345,7 +384,7 @@ partial class Studio {
             Reset();status.Text="";
             refreshShare=Share;
             heading.Text="Share project";
-            subtitle.Text="Check your design before submitting it for community review.";
+            subtitle.Text="Your design will be visible to community members immediately.";
             try{
                 var d=CommunityDesign(Shareable(Current()));
                 panel.Children.Add(Preview(d,155));
@@ -358,7 +397,7 @@ partial class Studio {
             }
             Note("Project title");
             var title=new TextBox{MaxLength=60};panel.Children.Add(title);
-            ActionButton("Submit project for review",async ()=>{
+            ActionButton("Publish project",async ()=>{
                 if(string.IsNullOrWhiteSpace(title.Text)){status.Text="Enter a project title first.";return;}
                 Shared design;
                 try{design=Shareable(Current());}
@@ -366,15 +405,15 @@ partial class Studio {
                 catch(FormatException){status.Text="Use up to 80 characters, a basic icon and a width of 1–600 mm.";return;}
                 var d=design;
                 status.Text="";
-                if(MessageBox.Show(this,$"Share “{title.Text}” with members after review?\nText: {d.Words}\nIcon: {d.Icon}\nIncludes font, color, width, layout, bend and mirror settings. \n\n{System.IO.File.ReadAllText(System.IO.Path.Combine(AppContext.BaseDirectory, "COMMUNITY.txt"))}","Submit project",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+                if(MessageBox.Show(this,$"Share “{title.Text}” with community members now?\nText: {d.Words}\nIcon: {d.Icon}\nIncludes font, color, width, layout, bend and mirror settings. \n\n{System.IO.File.ReadAllText(System.IO.Path.Combine(AppContext.BaseDirectory, "COMMUNITY.txt"))}","Publish project",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
                 try{await Send<object>("publish",new{title=title.Text,design});}
                 catch(HttpRequestException e)when((int?)e.StatusCode==409){
-                    status.Text="This design is already waiting for review.";return;
+                    status.Text="You already published this design.";return;
                 }
                 catch(HttpRequestException e)when((int?)e.StatusCode==429){
-                    status.Text="Submission limit reached. Allow up to 3 per minute, 10 per day and 5 waiting for review.";return;
+                    status.Text="Submission limit reached. Allow up to 3 per minute and 10 per day.";return;
                 }
-                sharing=false;Reset();heading.Text="Submitted for review";subtitle.Text="Your project will appear in the community after approval.";
+                sharing=false;Reset();heading.Text="Project published";subtitle.Text="Your project is live. Members can now open an editable copy and vote.";
                 status.Text="";
                 ActionButton("Back to studio",ReturnToEditor,true);
                 ActionButton("Browse community projects",Browse);
@@ -412,11 +451,9 @@ partial class Studio {
                 });
                 Note("Verification code");
                 var verify=new PasswordBox{Padding=new Thickness(9,7,9,7)};panel.Children.Add(verify);
-                var notify=new CheckBox{Content="Email me when a project is approved",Margin=new Thickness(0,10,0,10)};
-                panel.Children.Add(notify);
-                ActionButton("Verify and save preferences",async ()=>{
-                    await Send<object>("verify",new{code=verify.Password.Trim(),notify=notify.IsChecked==true});
-                    status.Text="Recovery email verified and preferences saved.";
+                ActionButton("Verify email",async ()=>{
+                    await Send<object>("verify",new{code=verify.Password.Trim(),notify=false});
+                    status.Text="Recovery email verified.";
                 });
                 ActionButton("Back to projects",Browse);
                 status.Text="";return Task.CompletedTask;

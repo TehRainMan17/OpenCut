@@ -39,13 +39,13 @@ See [Start here](docs/Start%20here.txt) for usage and [Artwork import](docs/Artw
 
 Open **Library → Community projects** to sign in or create a free account with an email code at https://opencut.realtimeray.com. No setup is required. The editor works offline without an account. For a private installation, set OPENCUT_COMMUNITY_URL to a trusted HTTPS origin and restart OpenCut.
 
-Start with a standard lettering or built-in icon design. Choose **Share project** in Craft Studio, check the preview, enter a title and submit for review. The **Community projects** tab sits beside **Built-in projects** in the library. Other members can open editable copies after approval. Save the current canvas before opening another project. Photos, imported vectors, extra layers, custom placements and kits stay local. Recovery email and approval notices require email support on the server. Verify an address before you need a password reset.
+Start with a standard lettering or built-in icon design. Choose **Share project** in Craft Studio, check the preview, enter a title and publish immediately. The **Community projects** tab sits beside **Built-in projects** in the library. Members can open editable copies and cast one upvote or downvote per project. Select the same arrow to clear your vote. Most upvoted ranks by net score, then newest. Save the current canvas before opening another project. Photos, imported vectors, extra layers, custom placements and kits stay local. Recovery emails require email support on the server. Verify an address before you need a password reset.
 
 ## License and community rights
 
 OpenCut code is licensed under the [GNU GPL version 3 only](LICENSE) (GPL-3.0-only), without warranty. You may use and modify it privately. If you distribute a covered combined work, including a library based on OpenCut, you must preserve GPL freedoms and meet the corresponding source requirements. Third-party fonts, artwork and dependencies retain their own licenses.
 
-Your private designs remain yours. The [community terms](COMMUNITY.txt) apply when you submit a project. Submit original work only. Approved contributions under these terms can be adapted through OpenCut and used to make items for personal use or sale. Check separate asset licenses. Do not assume these permissions for older projects without confirmation.
+Your private designs remain yours. The [community terms](COMMUNITY.txt) apply when you submit a project. Submit original work only. Published contributions under these terms can be adapted through OpenCut and used to make items for personal use or sale. Check separate asset licenses. Do not assume these permissions for older projects without confirmation.
 
 ### Copyright complaints
 
