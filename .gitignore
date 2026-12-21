@@ -26,3 +26,20 @@ Sources/notices/
 
 # Private community service
 /community/
+*.zip.sha256
+
+# Local assistant instructions, notes and credentials
+AGENTS.md
+CLAUDE.md
+.codex/
+.claude/
+.agents/
+.github/copilot-instructions.md
+docs/RELEASE.md
+*.pem
+*.pfx
+*.p12
+*.key
+*.secrets.json
+secrets.json
+*.token

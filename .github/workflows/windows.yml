@@ -1,0 +1,56 @@
+name: Windows release
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Publish and test
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            if ($env:GITHUB_REF_NAME -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Expected vX.Y.Z' }
+            ./Release.ps1 -Test -Version $env:GITHUB_REF_NAME.Substring(1)
+          } else {
+            ./Release.ps1 -Test
+          }
+      - name: Package corresponding source including checked-out LFS assets
+        shell: pwsh
+        run: |
+          git -c core.quotePath=false ls-files | Set-Content -Encoding utf8NoBOM tracked.txt
+          if ($LASTEXITCODE) { throw 'Source inventory failed' }
+          tar.exe -a -cf OpenCut-source.zip -T tracked.txt
+          if ($LASTEXITCODE) { throw 'Source archive failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: |
+            OpenCut-Release-x64.zip*
+            OpenCut-source.zip
+          if-no-files-found: error
+  draft:
+    needs: package
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c *.sha256
+          gh release create "$GITHUB_REF_NAME" *.zip *.sha256 --repo "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes --title "OpenCut $GITHUB_REF_NAME for Windows" --notes "Download the OpenCut-Release-x64.zip below, extract all files and open OpenCut.exe. [Installation guide](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/INSTALL.md)"
