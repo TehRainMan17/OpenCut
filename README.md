@@ -4,7 +4,7 @@
 
 Design gift tags, cards, vinyl decals and layered paper art on Windows. Start with one of 200 editable projects, trace a photo or import an SVG. Export cut files for your machine software. OpenCut runs offline and does not control the cutter directly.
 
-[Windows x64 releases](https://github.com/TehRainMan17/OpenCricut/releases) · [Install guide](docs/INSTALL.md) · [Watch the MP4](docs/demo.mp4?raw=true) · [Report a problem](https://github.com/TehRainMan17/OpenCricut/issues)
+[Windows x64 releases](https://github.com/TehRainMan17/OpenCut/releases) · [Install guide](docs/INSTALL.md) · [Watch the MP4](docs/demo.mp4?raw=true) · [Report a problem](https://github.com/TehRainMan17/OpenCut/issues)
 
 ![Find a cup gift tag, personalize the lettering and check the cutting mat](docs/demo.gif)
 
@@ -59,4 +59,4 @@ Your private designs remain yours. The [community terms](COMMUNITY.txt) apply wh
 
 If a copyright complaint identifies your project, OpenCut will promptly remove it from public access without waiting for a ruling on ownership. Removal does not establish infringement. We will notify you and handle counter-notices and restoration under applicable law. Repeat infringers may lose their accounts.
 
-To flag a rights issue informally, [open an issue](https://github.com/TehRainMan17/OpenCricut/issues) with the project title and a public reference to the original. Keep personal information and private documents out of public reports. GitHub issues are not a channel for formal DMCA notices or counter-notices.
+To flag a rights issue informally, [open an issue](https://github.com/TehRainMan17/OpenCut/issues) with the project title and a public reference to the original. Keep personal information and private documents out of public reports. GitHub issues are not a channel for formal DMCA notices or counter-notices.
