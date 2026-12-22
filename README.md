@@ -30,7 +30,9 @@ git lfs pull
 # Launch the executable at the path printed by the script.
 ```
 
-Close OpenCut before building. The script creates bin/Release/OpenCut.exe and OpenCut-Release-x64.zip with a SHA-256 checksum. Push a vX.Y.Z tag to build a draft GitHub release with corresponding source. Tests generate local preview images.
+Close OpenCut before building. The script creates bin/Release/OpenCut.exe and OpenCut-Release-x64.zip with a SHA-256 checksum. Tests generate local preview images.
+
+Run **Windows release** on `main` to publish the next patch version on GitHub, or push a `vX.Y.Z` tag to choose the version. After tests and checksum verification, the release includes the Windows ZIP, checksum and corresponding source. Manual builds on other branches only upload workflow artifacts.
 
 See [Start here](docs/Start%20here.txt) for usage and [Artwork import](docs/Artwork-import.md) for catalog provenance. Assets include their own notices. The checked-in catalog is sufficient for a normal build. Local artwork, projects, autosaves, build output, source downloads and generated previews are excluded from the repository.
 

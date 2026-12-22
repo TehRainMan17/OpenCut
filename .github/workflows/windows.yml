@@ -5,9 +5,12 @@ on:
     tags: ['v*']
 permissions:
   contents: read
+concurrency: windows-release-${{ github.ref }}
 jobs:
   package:
     runs-on: windows-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -16,12 +19,31 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
-      - name: Publish and test
+      - name: Select release version
+        id: version
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if ($env:GITHUB_REF_TYPE -eq 'tag') {
             if ($env:GITHUB_REF_NAME -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Expected vX.Y.Z' }
-            ./Release.ps1 -Test -Version $env:GITHUB_REF_NAME.Substring(1)
+            $tag = $env:GITHUB_REF_NAME
+          } elseif ($env:GITHUB_REF -eq 'refs/heads/main') {
+            $tags = gh api --paginate "repos/$env:GITHUB_REPOSITORY/tags" --jq '.[].name'
+            if ($LASTEXITCODE) { throw 'Cannot list release tags' }
+            $latest = $tags | Where-Object { $_ -cmatch '^v\d+\.\d+\.\d+$' } |
+              ForEach-Object { [version]$_.Substring(1) } | Sort-Object -Descending | Select-Object -First 1
+            if (!$latest) { throw 'Push an initial vX.Y.Z tag first' }
+            $tag = "v$($latest.Major).$($latest.Minor).$($latest.Build + 1)"
+          } else { return }
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+      - name: Publish and test
+        shell: pwsh
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if ($env:TAG) {
+            ./Release.ps1 -Test -Version $env:TAG.Substring(1)
           } else {
             ./Release.ps1 -Test
           }
@@ -39,9 +61,9 @@ jobs:
             OpenCut-Release-x64.zip*
             OpenCut-source.zip
           if-no-files-found: error
-  draft:
+  release:
     needs: package
-    if: github.event_name == 'push'
+    if: needs.package.outputs.tag != ''
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -51,6 +73,10 @@ jobs:
           name: windows
       - env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.package.outputs.tag }}
         run: |
           sha256sum -c *.sha256
-          gh release create "$GITHUB_REF_NAME" *.zip *.sha256 --repo "$GITHUB_REPOSITORY" --verify-tag --draft --generate-notes --title "OpenCut $GITHUB_REF_NAME for Windows" --notes "Download the OpenCut-Release-x64.zip below, extract all files and open OpenCut.exe. [Installation guide](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/INSTALL.md)"
+          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"
+          fi
+          gh release create "$TAG" *.zip *.sha256 --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes --title "OpenCut $TAG for Windows" --notes "Download OpenCut-Release-x64.zip below, extract all files and open OpenCut.exe. [Installation guide](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/docs/INSTALL.md)"
