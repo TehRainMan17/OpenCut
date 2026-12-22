@@ -39,7 +39,13 @@ See [Start here](docs/Start%20here.txt) for usage and [Artwork import](docs/Artw
 
 Open **Library → Community projects** to sign in or create a free account with an email code at https://opencut.realtimeray.com. No setup is required. The editor works offline without an account. For a private installation, set OPENCUT_COMMUNITY_URL to a trusted HTTPS origin and restart OpenCut.
 
-Start with a standard lettering or built-in icon design. Choose **Share project** in Craft Studio, check the preview, enter a title and up to eight optional tags, then publish. Choose My projects in the community dropdown and select Edit or delete to rename a listing, change tags or remove it. The **Community projects** tab sits beside **Built-in projects** in the library. Members can open editable copies and cast one upvote or downvote per project. Select the same arrow to clear your vote. Most upvoted ranks by net score, then newest. Save the current canvas before opening another project. Photos, imported vectors, extra layers, custom placements and kits stay local. Recovery emails require email support on the server. Verify an address before you need a password reset.
+Open or create a project, including a modified built-in project. Choose **Share project** in Craft Studio, check the preview, enter a title and up to eight optional tags, then publish. Choose My projects in the community dropdown and select Edit or delete to rename a listing, change tags or remove it. The **Community projects** tab sits beside **Built-in projects** in the library. Members can open editable copies and cast one upvote or downvote per project. Select the same arrow to clear your vote. Most upvoted ranks by net score, then newest. Save the current canvas before opening another project. Publishing shares the full editable project, including hidden layers, imported vectors, photos and trace sources. Review these before publishing. Uploads are limited to 24 MiB of JSON and 4,096 layers. Full projects require the updated server and desktop app. Recovery emails require email support on the server. Verify an address before you need a password reset.
+
+### Sharing vectors
+
+Choose **Add SVG vector** in the artwork panel or trace a photo. Keep it in the project, save a reusable copy in **My artwork** on this PC, or sign in through Community projects and publish with a name and one to eight comma-separated tags. Only the single-color vector and listing information are shared. SVG imports on a blank canvas retain their original layers.
+
+Everyone can search **Community vectors** by name or tag. Updated apps fetch batches from the server while the artwork panel is visible and check for additions every 20 seconds once caught up. Deploy the community server with the POST endpoints /vectors and /publish-vector before distributing the desktop update.
 
 ## License and community rights
 

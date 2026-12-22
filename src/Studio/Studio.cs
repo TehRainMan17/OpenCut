@@ -87,10 +87,7 @@ partial class Studio:Window {
             TraceWindow(new TraceSource(image,image.AutoThreshold(),false,false,1,Array.Empty<TraceStroke>()),Path.GetFileNameWithoutExtension(d.FileName));
         });
         export.Click+=(_,_)=>SaveSvg();
-        save.Click+=(_,_)=>Attempt(()=>{
-            var d=new SaveFileDialog{Filter="OpenCut project|*.opencut",FileName="My design.opencut"};
-            if(d.ShowDialog(this)==true)File.WriteAllText(d.FileName,JsonSerializer.Serialize(Current()));
-        });
+        save.Click+=(_,_)=>Attempt(()=>SaveProjectCopy(Current()));
         open.Click+=(_,_)=>Attempt(()=>{
             var d=new OpenFileDialog{Filter="OpenCut project|*.opencut"};
             if(d.ShowDialog(this)==true){LoadDesign(JsonSerializer.Deserialize<Design>(File.ReadAllText(d.FileName))!);EnterStudio();}
@@ -103,6 +100,12 @@ partial class Studio:Window {
             var d=new SaveFileDialog{Filter="SVG drawing|*.svg",FileName="My decal.svg"};
             if(d.ShowDialog(this)==true)svg!.Save(d.FileName);
         });
+    string? SaveProjectCopy(Design design){
+        var dialog=new SaveFileDialog{Filter="OpenCut project|*.opencut",FileName="My design.opencut"};
+        if(dialog.ShowDialog(this)!=true)return null;
+        File.WriteAllText(dialog.FileName,JsonSerializer.Serialize(Portable(design)));
+        return dialog.FileName;
+    }
     void Attempt(Action work){
         try{work();}catch(Exception ex){MessageBox.Show(this,ex.Message,"Couldn’t finish this step");}
     }
@@ -110,28 +113,37 @@ partial class Studio:Window {
         if(Personal(key)){CommitTrace(new Piece(drawings[key].Name,Artwork(key).ToString(Inv),0,0,85,0,false,key,Curves:true));return;}
         templateVector=null;extra.Clear();selected=ArtId;photoData=null;icon=key;traceTools.Visibility=Visibility.Collapsed;Refresh();
     }
-    record Design(int Project,string Words,string Icon,string Font,double Millimeters,int Unit,int Layout,double Size,string Color,bool Mirror,Photo? Image,double Threshold,bool Light,int Product=-1,int Finish=0,double Bend=0,Piece[]? Pieces=null,bool Isolate=false,bool Blank=false,bool Bridges=false,int Medium=0,Pose? ArtPose=null,Pose? TextPose=null,double MatWidth=304.8,double MatHeight=304.8,int Smooth=1,double LastScale=1.016,string Tag="",int Edition=0,Piece? Vector=null);
-    Design Current()=>new(projects.SelectedIndex,words.Text,icon,((TypefaceChoice)fonts.SelectedItem).Name,Millimeters(),units.SelectedIndex,layout.SelectedIndex,size.Value,color,mirror.IsChecked==true,photoData,threshold.Value,invert.IsChecked==true,product,finish.SelectedIndex,curve.Value,parts,isolate.IsChecked==true,free,bridges.IsChecked==true,medium.SelectedIndex,artPose,textPose,matWidth,matHeight,smoothness.SelectedIndex,lastScale,tagStyle,edition,templateVector);
+    record Design(int Project,string Words,string Icon,string Font,double Millimeters,int Unit,int Layout,double Size,string Color,bool Mirror,Photo? Image,double Threshold,bool Light,int Product=-1,int Finish=0,double Bend=0,Piece[]? Pieces=null,bool Isolate=false,bool Blank=false,bool Bridges=false,int Medium=0,Pose? ArtPose=null,Pose? TextPose=null,double MatWidth=304.8,double MatHeight=304.8,int Smooth=1,double LastScale=1.016,string Tag="",int Edition=0,Piece? Vector=null,int? BackgroundId=null,ProjectAssets? Assets=null);
+    Design Current()=>new(projects.SelectedIndex,words.Text,icon,((TypefaceChoice)fonts.SelectedItem).Name,Millimeters(),units.SelectedIndex,layout.SelectedIndex,size.Value,color,mirror.IsChecked==true,photoData,threshold.Value,invert.IsChecked==true,product,finish.SelectedIndex,curve.Value,parts,isolate.IsChecked==true,free,bridges.IsChecked==true,medium.SelectedIndex,artPose,textPose,matWidth,matHeight,smoothness.SelectedIndex,lastScale,tagStyle,edition,templateVector,PreviewPhoto>=0?PreviewPhoto:null,projectAssets);
     double Millimeters()=>double.TryParse(width.Text,NumberStyles.AllowDecimalPoint,CultureInfo.CurrentCulture,out double val)?val*(units.SelectedIndex==0?25.4:1):0;
     void Preset(){
         var r=recipes[projects.SelectedIndex];
         LoadDesign(new(projects.SelectedIndex,r.text,r.icon,r.font,r.inches*25.4,units.SelectedIndex,0,46,color,false,null,150,false));
     }
     void LoadDesign(Design d){
-        if(d.Project<0||d.Project>=recipes.Length||d.Icon==null||(d.Icon!=""&&!drawings.ContainsKey(d.Icon))||
+        if(d.Project<0||d.Project>=recipes.Length||d.Icon==null||(d.Icon!=""&&!drawings.ContainsKey(d.Icon)&&d.Assets?.Art.ContainsKey(d.Icon)!=true)||
             d.Unit is <0 or >1 || d.Layout is <0 or >2 || d.Image is Photo img && (img.Width is <1 or >1536 || img.Height is <1 or >1536 || img.Pixels.Length!=img.Width*img.Height*4))throw new InvalidDataException();
         Paint(d.Color);foreach(var p in d.Pieces??Array.Empty<Piece>())if(p.Ink!=null)Paint(p.Ink);
         busy=true;
         try{
+            projectAssets=d.Assets;
             templateVector=d.Vector;edition=d.Edition;tagStyle=d.Tag;free=d.Blank;RestoreBoard(d);RestoreMat(d);kitSheets.SelectedIndex=-1;product=d.Product>=0&&d.Product<items.Length?d.Product:-1;
+            productChoice.SelectedIndex=product+1;
+            sceneChoice.SelectedIndex=d.BackgroundId is int id&&id>=0&&id<backgrounds.Length?id+1:0;
             projects.SelectedIndex=d.Project;tip.Text=product<0?recipes[d.Project].hint:items[product].Hint;
             export.ToolTip=Kit?"Save the cut file kit":"Save an SVG drawing";
             kitSheets.Visibility=Kit?Visibility.Visible:Visibility.Collapsed;
-            ShowMock(product>=0);mirror.Visibility=product>=8?Visibility.Collapsed:Visibility.Visible;
+            ShowMock(product>=0||PreviewPhoto>=0);mirror.Visibility=product>=8?Visibility.Collapsed:Visibility.Visible;
             words.Text=d.Words;icon=d.Icon;color=d.Color;
             var match=fonts.Items.Cast<TypefaceChoice>().FirstOrDefault(f=>f.Name==d.Font);
             fonts.SelectedItem=match??fonts.Items[0];
-            LoadTools(d);if(match==null)tip.Text="Font unavailable on this computer. Choose a replacement.";
+            LoadTools(d);
+            if(match==null){
+                if(projectAssets?.Lettering is Outline outline&&outline.Text==d.Words){
+                    projectAssets=projectAssets with{Lettering=outline with{Face=((TypefaceChoice)fonts.SelectedItem).Name}};
+                    tip.Text="Showing the original lettering outlines. Editing text will use the selected replacement font.";
+                }else tip.Text="Font unavailable on this computer. Choose a replacement.";
+            }
             units.SelectedIndex=d.Unit;width.Text=(d.Millimeters/(d.Unit==0?25.4:1)).ToString("0.#####");
             layout.SelectedIndex=d.Layout;size.Value=d.Size;mirror.IsChecked=d.Mirror;
             smoothness.SelectedIndex=Math.Clamp(d.Smooth,0,2);photoData=d.Image;threshold.Value=d.Threshold;invert.IsChecked=d.Light;
@@ -143,8 +155,8 @@ partial class Studio:Window {
     static PathGeometry? Compose(Design d,Geometry art,FontFamily family,out double height,Action<int,Geometry>? capture=null){
         double mm=d.Millimeters;
         height=0;
-        var letters=new FormattedText(d.Words,CultureInfo.CurrentCulture,FlowDirection.LeftToRight,
-            new Typeface(family,FontStyles.Normal,FontWeights.Normal,FontStretches.Normal),256,Brushes.Black,1).BuildGeometry(new Point());
+        var letters=d.Assets?.Lettering is Outline o&&o.Text==d.Words&&o.Face==d.Font
+            ?Geometry.Parse(o.Path):LetterGeometry(d.Words,family);
         if(d.Bend!=0&&!letters.Bounds.IsEmpty)letters=BendWords(letters,d.Bend);
         bool a=!art.Bounds.IsEmpty&&art.Bounds.Width>0,t=!letters.Bounds.IsEmpty&&letters.Bounds.Width>0;
         if(!a&&d.Image!=null)return null;
@@ -179,7 +191,7 @@ partial class Studio:Window {
 
     void Refresh(){
         if(busy)return;
-        objects.Clear();cutBounds=Rect.Empty;cutShape=null;
+        objects.Clear();cutBounds=Rect.Empty;cutShape=null;saveThumbnail.IsEnabled=false;
         try{Rebuild();CheckArea();}finally{DrawBoard();}
     }
     void Rebuild(){
@@ -187,14 +199,14 @@ partial class Studio:Window {
         stamp.IsEnabled=false;scraps.IsEnabled=false;make.IsEnabled=false;svg=null;save.IsEnabled=export.IsEnabled=false;preview.Data=null;mock.Content=null;preview.Fill=null;preview.Stroke=null;preview.StrokeThickness=0;
         double mm=Millimeters();
         if(!(mm>=1&&mm<=2000)){info.Text="Choose a width from 1 to 2,000 mm (0.04 to 78.74 inches).";return;}
-        var art=templateVector!=null?Geometry.Parse(templateVector.Path):photoData?.Trace(threshold.Value,invert.IsChecked==true,isolate.IsChecked==true,smoothness.SelectedIndex)??Artwork(icon);
+        var art=templateVector!=null?Geometry.Parse(templateVector.Path):photoData?.Trace(threshold.Value,invert.IsChecked==true,isolate.IsChecked==true,smoothness.SelectedIndex)??ProjectArt(icon);
         var path=Compose(Current() with {Mirror=false},art,((TypefaceChoice)fonts.SelectedItem).Family,out double actualHeight,CaptureSource);
         sourceShape=path;
         stamp.IsEnabled=path!=null;
         if(path!=null||parts.Length>0)path=BuildCut(path,mm,out actualHeight);
         if(path==null&&actualHeight>2000){info.Text="Too tall for the cut area. Reduce the finished width.";return;}
         if(path==null){if(free&&parts.All(p=>p.Hidden)&&photoData==null&&icon==""&&string.IsNullOrWhiteSpace(words.Text))Record();if(free&&parts.Length>0)save.IsEnabled=true;info.Text=photoData==null?"Add artwork or words, or reduce the size.":"Adjust the slider or reverse light and dark.";return;}
-        cutShape=path;if(free)lastScale=mm/cutBounds.Width;
+        cutShape=path;saveThumbnail.IsEnabled=PreviewPhoto>=0||product>=0;if(free)lastScale=mm/cutBounds.Width;
         emptyHint.Visibility=Visibility.Collapsed;
         scraps.IsEnabled=product<8;
         string data=path.ToString(Inv).Replace("F1","").Trim();
@@ -205,14 +217,14 @@ partial class Studio:Window {
         if(Credit().Length>0)root.AddFirst(new XElement(ns+"metadata",Credit()));
         svg=new XDocument(root);if(MultiInk)ColorExport(root);if(product==8)AddTag(root,path,mm);make.IsEnabled=true;
         if(Kit){
-            layers=Pattern(product,path,color,edition);
+            layers=Pattern(product,path,color,edition,projectAssets);
             var prior=kitSheets.SelectedIndex;
             kitSheets.ItemsSource=new[]{"Assembled project"}.Concat(layers.Select((s,i)=>$"{i+1}. {s.Name}"));
             kitSheets.SelectedIndex=Math.Clamp(prior,0,layers.Count);
             KitPreview();Record();save.IsEnabled=export.IsEnabled=true;
             return;
         }
-        preview.Fill=Paint(color);preview.Data=path;if(product>=0)mock.Content=Picture(product,path,color,tagStyle,edition);
+        preview.Fill=Paint(color);preview.Data=path;if(product>=0||PreviewPhoto>=0)mock.Content=Thumbnail();
         info.Text=$"{mm/25.4:0.##} × {actualHeight/25.4:0.##} in    •    {mm:0.##} × {actualHeight:0.##} mm";
         if(product<8&&finish.SelectedIndex is 2 or 3){
             int n=SolidCount(Rings(path));
@@ -256,7 +268,7 @@ partial class Studio:Window {
 #if DEBUG
             if(args.Contains("--test-community-service")){window.TestCommunityService();return 0;}
 #endif
-            if(args.Contains("--project-pack"))window.ProjectPack();else if(args.Contains("--collection")){window.ProofCollection(false,false,true);window.ProofCollection(true);window.ProofCollection(false);window.ProofCollection(false,true);window.TestLibrary();}else if(args.Contains("--review"))window.ReviewAll();else if(args.Contains("--test"))window.Test();else {window.InitHistory();app.Run(window);}
+            if(args.Contains("--project-pack"))window.ProjectPack();else if(args.Contains("--collection")){window.ProofCollection(false,false,true);window.ProofCollection(true);window.ProofCollection(false);window.ProofCollection(false,true);window.TestLibrary();}else if(args.Contains("--review"))window.ReviewAll();else if(args.Contains("--test"))window.Test();else {window.InitHistory();window.StartVectorFeed();app.Run(window);}
             return 0;
         }catch(Exception e){Console.Error.WriteLine(e);return 1;}
     }

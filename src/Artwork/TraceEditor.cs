@@ -95,6 +95,7 @@ partial class TraceEditor:Window{
             if(ready==null||!commit.IsEnabled)return;
             try{
                 var path=PathGeometry.CreateFromGeometry(vector.Data).ToString(CultureInfo.InvariantCulture);
+                if(publishVector.IsChecked==true&&!studio.VectorDestination(this,titleBox.Text.Trim(),path,true))return;
                 accept(titleBox.Text.Trim(),path,ready,save.IsChecked==true);
                 DialogResult=true;
             }catch(Exception ex){message.Text=ex.Message;}

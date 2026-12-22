@@ -75,6 +75,14 @@ partial class Studio{
             category.SelectedIndex=0;InsertGraphic(key,"Circle test",null);
             if(parts.Length!=1||parts[0].Trace!=null||!parts[0].Curves||svg==null)throw new Exception("Vector reuse");
             drawings.Remove(key);artCache.Remove(key);
+            var shared=new PublicVector(987654321,"Test circle","artist",new[]{"roundtest"},data);
+            if(!AddPublicVector(shared)||AddPublicVector(shared))throw new Exception("Duplicate community vector");
+            category.SelectedItem=PublicArt;search.Text="roundtest";Gallery();
+            if(matches.Single().Key!="community/987654321")throw new Exception("Community tag filter");
+            NewBlank();InsertGraphic(matches.Single().Key,"Test circle",null);
+            if(parts.Length!=1||!parts[0].Curves||svg==null)throw new Exception("Community vector reuse");
+            drawings.Remove("community/987654321");artCache.Remove("community/987654321");
+            category.SelectedIndex=0;search.Clear();Gallery();
             File.Delete(Path.Combine(artDirectory,key[5..]+".json"));Directory.Delete(artDirectory);
         }finally{artDirectory=dir;}
         NewBlank();

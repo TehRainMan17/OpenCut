@@ -30,7 +30,7 @@ partial class Studio{
         var m=Regex.Match(value??"","^("+Numeric+@")\s*(mm|cm|in|pt|px)?$");
         return m.Success?double.Parse(m.Groups[1].Value,Inv)*(m.Groups[2].Value switch{"mm"=>1,"cm"=>10,"in"=>25.4,"pt"=>25.4/72,_=>25.4/96}):0;
     }
-    void ImportDrawing(string file){
+    void ImportDrawing(string file,bool chooseDestination=false){
         using var reader=XmlReader.Create(file,new XmlReaderSettings{DtdProcessing=DtdProcessing.Prohibit,XmlResolver=null,MaxCharactersInDocument=8000000});
         var root=XElement.Load(reader);
         if(root.Name.LocalName!="svg")throw new FormatException("Choose an SVG file.");
@@ -78,6 +78,17 @@ partial class Studio{
             if(list.Count>500)throw new FormatException("Import up to 500 filled shapes at once.");
         }
         if(list.Count==0||!(mm>0&&Math.Max(bounds.Width,bounds.Height)*mm<=2000))throw new FormatException("Use filled artwork up to 2,000 mm.");
+        if(chooseDestination){
+            var silhouette=new GeometryGroup{FillRule=FillRule.Nonzero};
+            foreach(var shape in list)silhouette.Children.Add(shape.g);
+            var path=silhouette.GetOutlinedPathGeometry().ToString(Inv);
+            var title=System.IO.Path.GetFileNameWithoutExtension(file);
+            if(!VectorDestination(this,title,path))return;
+            if(!free){
+                CommitTrace(new Piece(title,path,0,0,85,0,false,Curves:true));
+                return;
+            }
+        }
         double s=BoardScale,k=mm/s;var center=CenterOf(bounds);
         int group=list.Count>1?parts.Select(p=>p.Group).DefaultIfEmpty().Max()+1:0;
         var added=list.Select((u,i)=>FromGeometry(MapCut(u.g,k,-center.X*k,-center.Y*k),"SVG "+(i+1),u.ink) with{Group=group}).ToArray();

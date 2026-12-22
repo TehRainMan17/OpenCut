@@ -58,7 +58,7 @@ partial class Studio{
         }
         ReadVectors();
         if(File.Exists(LikesPath))Attempt(()=>artLikes.UnionWith(File.ReadAllLines(LikesPath)));
-        category.ItemsSource=new[]{"All artwork","Saved hearts","Illustrations","Simple shapes",Mine}.Concat(Themes).Concat(drawings.Values.SelectMany(d=>d.Tags).Except(Themes).Where(t=>t!=Mine&&t!="More designs"&&t!="Favorites").Distinct().Order());
+        category.ItemsSource=new[]{"All artwork","Saved hearts","Illustrations","Simple shapes",Mine,PublicArt}.Concat(Themes).Concat(drawings.Values.SelectMany(d=>d.Tags).Except(Themes).Where(t=>t!=Mine&&t!="More designs"&&t!="Favorites").Distinct().Order());
         category.SelectedIndex=0;
         search.TextChanged+=(_,_)=>Gallery();
         category.SelectionChanged+=(_,_)=>Gallery();
@@ -101,15 +101,13 @@ partial class Studio{
         if(artCache.Count>=80&&artCache.Keys.FirstOrDefault(k=>!Personal(k)) is string old)artCache.Remove(old);
         artCache[key]=g;return g;
     }
-    string Credit(){
-        var keys=parts.SelectMany(p=>(p.Credits??Array.Empty<string>()).Append(p.Source)).Append(icon).Where(k=>!Personal(k)&&drawings.ContainsKey(k)).Distinct();
-        return string.Join("\n",keys.Select(k=>{
-            var d=drawings[k];
-            string link=d.License=="CC0"?"https://creativecommons.org/publicdomain/zero/1.0/":"https://creativecommons.org/licenses/by/"+(d.License=="CC BY 3.0"?"3.0":"4.0")+"/";
-            return $"Adapted {d.Name}. Icons made by {d.Author}. {d.Url} {d.License} {link}";
-        }));
+    string ArtCredit(string key){
+        if(Personal(key)||!drawings.TryGetValue(key,out var d))return "";
+        string link=d.License=="CC0"?"https://creativecommons.org/publicdomain/zero/1.0/":"https://creativecommons.org/licenses/by/"+(d.License=="CC BY 3.0"?"3.0":"4.0")+"/";
+        return $"Adapted {d.Name}. Icons made by {d.Author}. {d.Url} {d.License} {link}";
     }
-    void Gallery(){
+    string Credit()=>string.Join("\n",ArtKeys(Current()).Select(k=>projectAssets?.Art.GetValueOrDefault(k)?.Credit??ArtCredit(k)).Where(c=>c.Length>0).Distinct());
+    void Gallery(bool preserveScroll=false){
         watermark.Visibility=search.Text.Length==0?Visibility.Visible:Visibility.Collapsed;
         var query=Words(search.Text).Trim();
         var terms=query.Split(' ',StringSplitOptions.RemoveEmptyEntries);
@@ -124,7 +122,7 @@ partial class Studio{
             _=>list.OrderBy(d=>d.Length==0?2:d.Rank<19||query.Length>0&&Words(d.Name).Contains(query)?0:1).ThenBy(d=>d.Rank).ThenBy(d=>d.Name)
         }).ToArray();
         count.Text=matches.Length==0?"No matches • clear filters":$"{matches.Length:N0} matches";
-        firstVisible=-1;visibleArt.Clear();tiles.Children.Clear();galleryScroll.ScrollToTop();Viewport();
+        firstVisible=-1;visibleArt.Clear();tiles.Children.Clear();if(!preserveScroll)galleryScroll.ScrollToTop();Viewport();
     }
     void Viewport(){
         double widthPx=galleryScroll.ViewportWidth;
@@ -149,7 +147,7 @@ partial class Studio{
                 DockPanel.SetDock(label,Dock.Bottom);body.Children.Add(label);
                 var grid=new Grid();grid.Children.Add(path);body.Children.Add(grid);
                 button=new Button{Background=Paint(i%3==0?"#F5F1E8":"#F0F5F0"),Content=body,Padding=new Thickness(0),
-                    ToolTip=d.Name+"   •   "+d.Author+"\n"+d.Level+"   •   "+(Personal(d.Key)?"Saved locally":d.Key.StartsWith("clip/")?"OpenClipart":d.Length>0?"Game-icons":"Font Awesome")+"\n"+string.Join("  ·  ",d.Tags.Take(4))+"\nRight-click to save or remove a heart"};
+                    ToolTip=d.Name+"   •   "+d.Author+"\n"+d.Level+"   •   "+(CommunityVector(d.Key)?PublicArt:Personal(d.Key)?"Saved locally":d.Key.StartsWith("clip/")?"OpenClipart":d.Length>0?"Game-icons":"Font Awesome")+"\n"+string.Join("  ·  ",d.Tags.Take(4))+"\nRight-click to save or remove a heart"};
                 var heart=new TextBlock{Text=artLikes.Contains(d.Key)?"♥":"",Foreground=Paint("#AE4436"),HorizontalAlignment=HorizontalAlignment.Right,FontSize=16,Margin=new Thickness(2,0,7,0)};
                 grid.Children.Add(heart);
                 button.PreviewMouseRightButtonUp+=(_,e)=>{

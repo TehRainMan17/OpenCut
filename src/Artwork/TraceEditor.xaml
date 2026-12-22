@@ -28,6 +28,7 @@
 <TextBlock FontFamily="Georgia" FontSize="21" Text="Use this vector"/>
 <RadioButton Content="This project only" GroupName="save" IsChecked="True" Margin="0,10,0,8"/>
 <RadioButton x:Name="save" Content="Also save to My artwork" GroupName="save"/>
+<RadioButton x:Name="publishVector" Content="Share with the community…" GroupName="save" Margin="0,7,0,0"/>
 <TextBlock Text="Vector title" Margin="0,9,0,0"/><TextBox x:Name="titleBox" MaxLength="70" Margin="0,3,0,4" ToolTip="Required to save in My artwork" />
 <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="#536E62" Text="The project keeps a copy of your image for later edits. My artwork stores only the finished vector on this PC."/>
 </StackPanel></ScrollViewer></Border>

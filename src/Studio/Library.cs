@@ -41,13 +41,74 @@ partial class Studio {
     HashSet<string> favorites=new();
     bool onlyLiked;
     int product=-1;
+    int PreviewPhoto=>sceneChoice.SelectedIndex-1;
+    Viewbox Thumbnail(){
+        if(MultiInk&&(PreviewPhoto>=0||product>=0)){
+            int scene=PreviewPhoto>=0?PreviewPhoto:product;
+            var view=Picture(scene,cutShape!,color,photoOnly:true);
+            var canvas=(Canvas)view.Child;
+            var drawing=new DrawingGroup();
+            foreach(var u in UnitsForCut()){
+                double s=Millimeters()/cutBounds.Width;
+                var shape=MapCut(u.Shape,s,(Sign<0?cutBounds.Right:-cutBounds.Left)*s,-cutBounds.Top*s,Sign<0);
+                drawing.Children.Add(new GeometryDrawing(Paint(u.Ink),null,shape));
+            }
+            ((PathShape)canvas.Children[0]).Fill=new DrawingBrush(drawing);
+            return view;
+        }
+        if(PreviewPhoto<0)return Picture(product,cutShape!,color,tagStyle,edition);
+        return Picture(PreviewPhoto,cutShape!,color,photoOnly:true);
+    }
+    BitmapSource ThumbnailBitmap(int pixels=1200){
+        var view=Thumbnail();
+        var size=new Size(pixels,pixels);
+        view.Measure(size);
+        view.Arrange(new Rect(size));
+        view.UpdateLayout();
+        var bitmap=new RenderTargetBitmap(pixels,pixels,96,96,PixelFormats.Pbgra32);
+        bitmap.Render(view);
+        return bitmap;
+    }
     List<Idea> filtered=new();
     readonly Dictionary<int,Grid> shown=new();
     void InitLibrary(){
+        productChoice.ItemsSource=items.Select(i=>i.Name).Prepend("Canvas only").ToArray();
+        productChoice.SelectedIndex=product+1;
+        productChoice.SelectionChanged+=(_,_)=>{
+            int next=productChoice.SelectedIndex-1;
+            if(busy||next==product||next< -1)return;
+            var d=Current();
+            LoadDesign(next<0?d with {Product=-1,Blank=true,Tag="",Edition=0}:
+                d with {Product=next,Blank=false,Millimeters=items[next].Width*25.4,
+                    Tag=next==8?"cup":"",Edition=1,Mirror=next<8&&d.Mirror,
+                    Finish=next>=8?0:d.Finish});
+            ShowMock(false);
+        };
         var sheet=new BitmapImage(new Uri(Path.Combine(folder,"Products.png")));
         int side=sheet.PixelWidth/3;
         for(int i=0;i<9;i++)
             backgrounds[i]=new CroppedBitmap(sheet,new Int32Rect(i%3*side+2,i/3*side+2,side-4,side-4));
+        sceneChoice.Items.Add("Project default");
+        for(int i=0;i<backgrounds.Length;i++){
+            var row=new StackPanel{Orientation=Orientation.Horizontal};
+            row.Children.Add(new Image{Source=backgrounds[i],Width=44,Height=44});
+            row.Children.Add(new TextBlock{Text=items[i].Name,Margin=new Thickness(8,0,0,0),VerticalAlignment=VerticalAlignment.Center});
+            sceneChoice.Items.Add(row);
+        }
+        sceneChoice.SelectedIndex=0;
+        sceneChoice.SelectionChanged+=(_,_)=>{
+            if(busy)return;
+            Refresh();
+            ShowMock(cutShape!=null&&(PreviewPhoto>=0||product>=0));
+        };
+        saveThumbnail.Click+=(_,_)=>Attempt(()=>{
+            var dialog=new Microsoft.Win32.SaveFileDialog{Filter="PNG image|*.png",FileName="My design.png"};
+            if(dialog.ShowDialog(this)!=true)return;
+            var encoder=new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(ThumbnailBitmap()));
+            using var stream=dialog.OpenFile();
+            encoder.Save(stream);
+        });
         void Feature(int p,string theme,string words,string art,string font,string ink,int size,int layout=0,string tag="",double inches=0){
             var item=items[p];
             var design=new Design(item.Recipe,words,art,font,(inches>0?inches:item.Width)*25.4,0,
@@ -100,11 +161,11 @@ partial class Studio {
         if(free)board.Focus();else{words.Focus();words.SelectAll();}
     }
     void ShowMock(bool show){
-        toggleView.Visibility=product<0?Visibility.Collapsed:Visibility.Visible;
+        toggleView.Visibility=product<0&&PreviewPhoto<0?Visibility.Collapsed:Visibility.Visible;
         projects.Visibility=product<0?Visibility.Visible:Visibility.Collapsed;
         toggleView.Content=show?"Edit artwork on canvas":"Show finished project";
         editBar.Visibility=show?Visibility.Collapsed:Visibility.Visible;
-        kitSheets.Visibility=show&&Kit?Visibility.Visible:Visibility.Collapsed;
+        kitSheets.Visibility=show&&Kit&&PreviewPhoto<0?Visibility.Visible:Visibility.Collapsed;
         negative.Visibility=product>=8?Visibility.Collapsed:Visibility.Visible;
         copyArt.Visibility=free?Visibility.Visible:Visibility.Collapsed;
         tip.Visibility=show?Visibility.Visible:Visibility.Collapsed;
@@ -112,7 +173,7 @@ partial class Studio {
         mock.Visibility=show?Visibility.Visible:Visibility.Collapsed;
         if(!show)DrawBoard();
     }
-    Viewbox Picture(int p,Geometry outline,string ink,string style="",int edition=0){
+    Viewbox Picture(int p,Geometry outline,string ink,string style="",int edition=0,bool photoOnly=false){
         if(p>=9)return DisplayKit(Pattern(p,outline,ink,edition),p);
         var it=items[p];
         var canvas=new Canvas{Width=400,Height=400,Background=new ImageBrush(backgrounds[p])};
@@ -121,7 +182,7 @@ partial class Studio {
             canvas.Children.Add(element);
         }
         double area=it.Area*4;
-        if(p==8){
+        if(p==8&&!photoOnly){
             var (cut,lines)=TagArt(style,area,outline);
             var h=cut.Bounds.Height;
             if(h>210){area*=210/h;(cut,lines)=TagArt(style,area,outline);h=cut.Bounds.Height;}

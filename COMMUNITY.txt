@@ -6,4 +6,4 @@ You keep ownership. By submitting, you grant OpenCut, its maintainers and users 
 
 You are responsible for your submission. Review does not guarantee ownership or clearance. To the fullest extent permitted by law, the operator and maintainers disclaim liability for community content and its use. If a copyright complaint identifies your project, OpenCut will promptly remove it from public access without waiting for a ruling on ownership. Removal does not establish infringement. We will notify you and handle counter-notices and restoration under applicable law. Repeat infringers may lose their accounts.
 
-Check the agreement box and select Publish project to submit. Leave the box unchecked to cancel.
+Check the agreement box and select Publish project or Publish vector to submit. Leave the box unchecked to cancel.

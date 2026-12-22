@@ -104,7 +104,7 @@ partial class Studio{
         var b=g.Bounds;b.Inflate(2,2);return new RectangleGeometry(b,4,4);
     }
     readonly Dictionary<string,(Geometry cut,Geometry? pen)> sceneCache=new();
-    List<Sheet> SceneLayers(int index,Geometry words,string accent){
+    List<Sheet> SceneLayers(int index,Geometry words,string accent,ProjectAssets? assets=null){
         var scene=scenes[index];int f=scene.Form;
         var tokens=scene.Spec.Split(' ');var sheets=new List<Sheet>();
         bool fold=Folded(32+f);
@@ -184,7 +184,7 @@ partial class Studio{
                 Layer("Lettering",Chip(tokens[0][2]),plate,pen);continue;
             }
             bool stock=key.StartsWith("clip/");
-            var raw=stock?Artwork(key):CutShape(key);
+            var raw=stock?ResolveArt(key,assets):CutShape(key);
             var b=raw.Bounds;
             if(stock&&a.Length==4){var k=w/Math.Max(b.Width,b.Height);w=b.Width*k;h=b.Height*k;}
             var placed=MapRect(raw,x-w/2,y-h/2,w,h);
@@ -192,9 +192,9 @@ partial class Studio{
             if(key is "hill" or "ridge" or "dune" or "wave" or "swell" or "pasture")placed=Bool(placed,inner,GeometryCombineMode.Intersect);
             var ink=Chip(a[0][0]);
             if(stock){
-                if(!sceneCache.TryGetValue(token,out var detail)){
+                if(assets!=null||!sceneCache.TryGetValue(token,out var detail)){
                     detail=SolidCount(Rings(placed))>1?(PaperMargin(placed),placed):(placed,null);
-                    sceneCache[token]=detail;
+                    if(assets==null)sceneCache[token]=detail;
                 }
                 if(detail.pen==null){Layer($"Silhouette {++n}",ink,placed);continue;}
                 var paper=a[0][0] switch{'n' or 'h' or 'k'=>'c','r' or 'v'=>'p','m' or 't'=>'s',_=>a[0][0]};

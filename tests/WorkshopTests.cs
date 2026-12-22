@@ -55,6 +55,60 @@ partial class Studio{
     }
     void TestWorkshop(){
         void Check(bool ok,string msg){if(!ok)throw new Exception(msg);}
+        LoadDesign(ideas.First(i=>i.Design.Product==0).Design);
+        ShowMock(false);
+        var original=Current();
+        InsertGraphic("sun","Sun",new Point(12,9));
+        Check(parts.Length==1&&parts[0].X==12&&icon==original.Icon&&words.Text==original.Words&&layerIds.Contains(0),"Prefab vector layer");
+        var prefabWidth=Millimeters();
+        var fits=Inside();
+        SelectObject(0);ApplyInk("#C13489");
+        Check(Millimeters()==prefabWidth&&Inside()==fits&&MultiInk,"Prefab color preserves size");
+        Check(board.Children.OfType<System.Windows.Shapes.Path>().Any(p=>p.Fill?.ToString()=="#FFC13489"),"Prefab canvas ink");
+        Check(StackIds().Length>1&&stepBackward.IsEnabled,"Prefab base behind vector");
+        Reorder(false);
+        Check(StackIds().First()==0&&UnitsForCut().First().Ink=="#C13489","Prefab send back");
+        LoadDesign(Current());
+        Check(StackIds().First()==0&&svg!.ToString().Contains("#C13489"),"Saved prefab order and ink");
+        SelectObject(0);Reorder(true,true);
+        Check(StackIds()[1]==0,"Prefab step forward");
+        NewBlank();
+        InsertGraphic("sun","Sun",null);
+        var graphic=parts.Single();
+        var beforeScene=svg!.ToString();
+        sceneChoice.SelectedIndex=7;
+        Check(free&&product==-1&&mock.Content!=null&&svg.ToString()==beforeScene,"Notebook preview preserves cuts");
+        LoadDesign(Current());
+        Check(PreviewPhoto==6&&ThumbnailBitmap().PixelWidth==1200,"Saved notebook thumbnail");
+        ShowMock(false);
+        var notebook=ProjectThumbnail(Current());
+        sceneChoice.SelectedIndex=5;
+        Check(!notebook.SequenceEqual(ProjectThumbnail(Current())),"Community thumbnail reflects background");
+        Check(PreviewPhoto==4&&svg!.ToString()==beforeScene,"Shirt preview preserves cuts");
+        sceneChoice.SelectedIndex=0;
+        productChoice.SelectedIndex=13;
+        Check(product==12&&Kit&&parts.Single()==graphic&&svg!=null,"Scratch to folded card");
+        productChoice.SelectedIndex=0;
+        Check(free&&product==-1&&parts.Single()==graphic,"Return to canvas");
+        productChoice.SelectedIndex=13;
+        var cardWidth=Millimeters();
+        var cardFit=Inside();
+        SelectObject(0);ApplyInk("#54A8D1");
+        Check(Millimeters()==cardWidth&&Inside()==cardFit&&LayerInks,"Card ink preserves physical size");
+        NewBlank();
+        AddPiece("Back",Box(0,0,100,100));SelectObject(0);ApplyInk("#AA1122");
+        parts=parts.Append(parts[0] with{Name="Front",Ink="#2211AA"}).ToArray();
+        ListParts(1);Refresh();
+        string TopInk(){
+            var hit=ObjectAt(ScreenPoint(CenterOf(objects[0].Geometry.Bounds)));
+            var fill=board.Children.OfType<System.Windows.Shapes.Path>().Last(p=>p.Fill!=null).Fill;
+            Check(fill.ToString()=="#FF"+parts[hit].Ink![1..],"Canvas and hit test agree");
+            return parts[hit].Ink!;
+        }
+        Check(TopInk()=="#2211AA","Front initially selected");
+        var down=LayerOrderMenu(1).Items.OfType<MenuItem>().Single(m=>Equals(m.Header,"Down one"));
+        down.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Check(TopInk()=="#AA1122","Lowering exposes back vector");
         int files=0;
         foreach(var idea in ideas.Where(i=>i.Design.Product>=9)){
             LoadDesign(idea.Design);

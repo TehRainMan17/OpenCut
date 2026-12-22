@@ -11,14 +11,14 @@ using System.Windows.Controls;
 partial class Studio {
     record Shared(string Words,string Icon,string Font,double Millimeters,int Layout,double Size,string Color,bool Mirror,double Bend);
     record Votes(int upvotes,int downvotes,int vote);
-    record Listing(long id,string title,string author,Shared design,int upvotes,int downvotes,int vote,bool owned,string[] tags){
+    record Listing(long id,string title,string author,Shared design,int upvotes,int downvotes,int vote,bool owned,string[] tags,byte[]? thumbnail=null){
         public override string ToString()=>$"{title}   ·   @{author}\n{design.Words}   {design.Icon}   ·   {design.Font}   ·   {design.Millimeters:0.#} mm";
     }
     record Login(string token,long expires=0);
     static readonly HttpClient hub=new(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false}){
-        Timeout=TimeSpan.FromSeconds(15),MaxResponseContentBufferSize=262144
+        Timeout=TimeSpan.FromSeconds(90),MaxResponseContentBufferSize=32*1024*1024
     };
-    static readonly JsonSerializerOptions wire=new(){MaxDepth=6};
+    static readonly JsonSerializerOptions wire=new(){MaxDepth=20};
     const string DefaultCommunity="https://opencut.realtimeray.com";
     static readonly string communityAddress=Environment.GetEnvironmentVariable("OPENCUT_COMMUNITY_URL") is string value && !string.IsNullOrWhiteSpace(value)?value.Trim():DefaultCommunity;
     string? session;
@@ -31,19 +31,12 @@ partial class Studio {
            (string.IsNullOrWhiteSpace(d.Words)&&d.Icon==""))throw new FormatException();
         return new(11,d.Words,d.Icon,d.Font,d.Millimeters,1,d.Layout,d.Size,d.Color,d.Mirror,null,150,false,Bend:d.Bend);
     }
-    Shared Shareable(Design d){
-        if(d.Image!=null||d.Vector!=null||d.Pieces?.Length>0||d.Blank||d.Product>=0||
-           d.Tag!=""||d.Edition!=0||(d.ArtPose??new Pose())!=new Pose()||
-           (d.TextPose??new Pose())!=new Pose()||d.Bridges||d.Finish!=0)
-            throw new InvalidOperationException();
-        var shared=new Shared(d.Words,d.Icon,d.Font,d.Millimeters,d.Layout,d.Size,d.Color,d.Mirror,d.Bend);
-        CommunityDesign(shared);
-        return shared;
-    }
+    record Receipt(long id);
     async Task<T> CommunityRequest<T>(Uri host,string path,object data){
         using var request=new HttpRequestMessage(HttpMethod.Post,new Uri(host,path)){
             Content=new StringContent(JsonSerializer.Serialize(data,wire),System.Text.Encoding.UTF8,"application/json")
         };
+        if(path=="feed")request.Headers.Add("X-OpenCut-Projects","1");
         if(session!=null)request.Headers.Authorization=new("Bearer",session);
         using var response=await hub.SendAsync(request).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
@@ -105,6 +98,7 @@ partial class Studio {
                 catch(TaskCanceledException){status.Foreground=errorInk;status.Text="The server timed out. If you just registered, try signing in.";}
                 catch(Exception){status.Foreground=errorInk;status.Text="Could not complete this action. Check the server and project format.";}
                 finally{
+                    if(status.Text=="Connecting…")status.Text="";
                     panel.IsEnabled=true;
                     if(shareQueued){shareQueued=false;requestShare?.Invoke();}
                     if(focusAfter is Control field){
@@ -393,8 +387,11 @@ partial class Studio {
                         var card=new StackPanel();
                         Design? design=null;
                         try{
-                            design=CommunityDesign(row.design);
-                            card.Children.Add(Preview(design,148));
+                            if(row.thumbnail!=null)card.Children.Add(ProjectPreview(row.thumbnail,148));
+                            else{
+                                design=CommunityDesign(row.design);
+                                card.Children.Add(Preview(design,148));
+                            }
                         }catch(Exception){
                             unavailable++;design=null;
                             card.Children.Add(new TextBlock{Text="Preview unavailable",Height=148,TextAlignment=TextAlignment.Center,Padding=new Thickness(0,60,0,0)});
@@ -404,12 +401,16 @@ partial class Studio {
                         if(row.tags is {Length:>0})card.Children.Add(new TextBlock{Text=string.Join("  ·  ",row.tags),TextWrapping=TextWrapping.Wrap,Foreground=Paint("#20594D"),Margin=new Thickness(0,5,0,0)});
                         VoteBar(card,row);
                         var tile=new Border{Child=card,Padding=new Thickness(12),Margin=new Thickness(5),CornerRadius=new CornerRadius(16),Background=Paint("#FFFFFF"),ToolTip=row.title};
-                        if(design!=null)ActionButton("Open editable copy",()=>{
+                        if(design!=null||row.thumbnail!=null)ActionButton("Open editable copy",async ()=>{
                             status.Text="";
                             if(MessageBox.Show(this,"Replace the current canvas? Save any changes first.","Open project",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes){
-                                LoadDesign(design);EnterStudio();
+                                status.Text="Opening project…";
+                                var copy=design??CheckedProject(await Send<Design>("project",new{row.id}));
+                                var previous=Current();
+                                try{LoadDesign(copy);}
+                                catch{LoadDesign(previous);throw;}
+                                status.Text="";EnterStudio();
                             }
-                            return Task.CompletedTask;
                         },false,card);
                         if(row.owned)ActionButton("Edit or delete",()=>Manage(row),false,card);
                         gallery.Children.Add(tile);
@@ -431,16 +432,15 @@ partial class Studio {
             refreshShare=Share;
             heading.Text="Share project";
             subtitle.Text="Your design will be visible to community members immediately.";
-            try{
-                var d=CommunityDesign(Shareable(Current()));
-                panel.Children.Add(Preview(d,155));
-                Note($"{d.Font}   ·   {d.Millimeters:0.#} mm");
-            }catch(Exception){
-                Note("Sharing supports standard lettering and built-in icons, up to 80 characters and 600 mm wide. Imported art, layers, templates and custom placements stay local.");
+            var original=Portable(Current());
+            if(cutShape==null){
+                subtitle.Text="Add visible artwork or lettering before publishing.";
                 ActionButton("Back to studio",ReturnToEditor,true);
-                ActionButton("Browse community projects",Browse);
                 return;
             }
+            var thumbnail=ProjectThumbnail(original);
+            panel.Children.Add(ProjectPreview(thumbnail,155));
+            Note("Members can open an editable copy of the entire project, including hidden layers, imported artwork and original trace images.");
             Note("Project title");
             var title=new TextBox{MaxLength=60};panel.Children.Add(title);
             var input=TagField(Array.Empty<string>());
@@ -457,14 +457,20 @@ partial class Studio {
             ActionButton("Publish project",async ()=>{
                 if(!Metadata(title,input,out var tags))return;
                 if(agree.IsChecked!=true){status.Text="Review and accept the community terms before publishing.";return;}
-                Shared design;
-                try{design=Shareable(Current());}
-                catch(InvalidOperationException){status.Text="Use a standard lettering or icon project without layers, effects, custom placement or imports.";return;}
-                catch(FormatException){status.Text="Use up to 80 characters, a basic icon and a width of 1–600 mm.";return;}
                 status.Text="Publishing…";
-                try{await Send<object>("publish",new{title=title.Text,design,tags});}
+                Receipt result;
+                try{result=await Send<Receipt>("publish-project",new{title=title.Text,project=original,thumbnail,tags});}
+                catch(HttpRequestException e)when((int?)e.StatusCode==404){
+                    status.Text="The community server needs the full-project update before it can publish this design.";return;
+                }
+                catch(HttpRequestException e)when((int?)e.StatusCode==413){
+                    status.Text="The upload exceeds the server size limit (24 MB on updated servers).";return;
+                }
+                catch(HttpRequestException e)when((int?)e.StatusCode==422){
+                    status.Text="The embedded artwork is incomplete. Reopen the original project and try again.";return;
+                }
                 catch(HttpRequestException e)when((int?)e.StatusCode==400){
-                    status.Text="The server rejected the design. Check for line breaks, unsupported icons or invalid characters.";return;
+                    status.Text="The server rejected the project. Check its title, tags and artwork.";return;
                 }
                 catch(HttpRequestException e)when((int?)e.StatusCode==409){
                     view=2;await Browse();
@@ -475,7 +481,7 @@ partial class Studio {
                 }
                 view=2;
                 await Browse();
-                status.Text=displayed.Any(r=>r.owned&&r.design==design)
+                status.Text=displayed.Any(r=>r.owned&&r.id==result.id)
                     ?"Published. Your project is now visible to the community."
                     :"The server accepted your project but it isn’t in My projects yet. Choose Refresh to check again.";
             },true);

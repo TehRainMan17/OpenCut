@@ -9,7 +9,7 @@ using System.Windows.Shapes;
 
 partial class Studio{
     const int ArtId=-2,TextId=-1,None=-3;
-    record Pose(double X=0,double Y=0,double Scale=1,double Angle=0,bool FlipX=false,bool FlipY=false);
+    record Pose(double X=0,double Y=0,double Scale=1,double Angle=0,bool FlipX=false,bool FlipY=false,int? Stack=null,string? Ink=null);
     record BoardItem(int Id,Geometry Raw,Pose Pose,Geometry Geometry);
     record Gesture(BoardItem Original,Point Start,int Grip,Rect Bounds,double PhysicalScale);
     readonly Dictionary<int,BoardItem> objects=new();
@@ -91,7 +91,7 @@ partial class Studio{
         board.MouseLeftButtonDown+=(_,e)=>{
             if(navigation!=null)return;
             board.Focus();var p=e.GetPosition(board);
-            if(free&&GripAt(p)==0&&ObjectAt(p)==None){
+            if(GripAt(p)==0&&ObjectAt(p)==None){
                 BeginNavigation(p,false,(Keyboard.Modifiers&(ModifierKeys.Shift|ModifierKeys.Control))!=0);
                 if(!board.CaptureMouse())FinishNavigation(null);
                 e.Handled=true;
@@ -114,7 +114,7 @@ partial class Studio{
             if(navigation!=null){if(e.Key==Key.Escape)FinishNavigation(null);e.Handled=true;return;}
             if(e.Key==Key.Escape){if(drag!=null)EndGesture(true);else SelectObject(None);e.Handled=true;return;}
             if(drag!=null)return;
-            if(free&&e.Key==Key.A&&Keyboard.Modifiers.HasFlag(ModifierKeys.Control)){
+            if(e.Key==Key.A&&Keyboard.Modifiers.HasFlag(ModifierKeys.Control)){
                 var all=objects.Keys.Where(i=>i>=0&&!Frozen(i)).ToArray();
                 SelectObject(all.LastOrDefault(None));extra.UnionWith(all);DrawBoard();e.Handled=true;return;
             }
@@ -146,7 +146,7 @@ partial class Studio{
         words.GotKeyboardFocus+=(_,_)=>{if(objects.ContainsKey(TextId))SelectObject(TextId);};
         words.TextChanged+=(_,_)=>{if(!busy&&objects.ContainsKey(TextId))SelectObject(TextId);};
         board.MouseWheel+=(_,e)=>{
-            if(navigation!=null||drag!=null||(!free&&objects.Count==0))return;
+            if(navigation!=null||drag!=null)return;
             var anchor=e.GetPosition(board);var before=WorldPoint(anchor);
             automaticFit=false;span=Math.Clamp(span*Math.Pow(1.15,-e.Delta/120d),4,5000);
             focus+=before-WorldPoint(anchor);DrawBoard();e.Handled=true;
@@ -205,15 +205,15 @@ partial class Studio{
     }
     int ObjectAt(Point screen){
         var p=WorldPoint(screen);
-        var list=objects.Values.Reverse().Where(o=>o.Geometry.Bounds.Contains(p)).ToArray();
+        var list=StackObjects().Reverse().Where(o=>o.Geometry.Bounds.Contains(p)).ToArray();
         return list.FirstOrDefault(o=>o.Geometry.FillContains(p))?.Id??list.FirstOrDefault()?.Id??None;
     }
     bool BeginGesture(Point point){
         var handle=GripAt(point);
         if(handle==0){
             int hit=ObjectAt(point);
-            if(free&&(Keyboard.Modifiers&(ModifierKeys.Shift|ModifierKeys.Control))!=0){ChooseLayer(hit);return false;}
-            if(!Picked().Contains(hit))SelectObject(hit);
+            if((Keyboard.Modifiers&(ModifierKeys.Shift|ModifierKeys.Control))!=0){ChooseLayer(hit);return false;}
+            if(!Picked().Contains(hit)||hit>=0&&parts[hit].Group!=0&&extra.Count==0)SelectObject(hit);
         }
         if(Blocked)return false;
         if(!objects.TryGetValue(selected,out var item))return false;
@@ -279,8 +279,8 @@ partial class Studio{
         if(drag==null&&navigation==null)SyncLayers();
         centerLayer.IsEnabled=active!=null&&!Blocked;
         board.Background=Paint(free?"#DDE7E3":"#FFFFFF");
-        if(board.ActualWidth<=1||board.ActualHeight<=1||(!free&&objects.Count==0))return;
-        var extents=cutBounds;if(free)extents.Union(Material());
+        if(board.ActualWidth<=1||board.ActualHeight<=1)return;
+        var extents=cutBounds;if(free||extents.IsEmpty)extents.Union(Material());
         foreach(var obj in objects.Values)extents.Union(obj.Geometry.Bounds);
         if(automaticFit||span<=0){
             span=free?Math.Max(extents.Width,extents.Height)*1.12:Math.Max(140,Math.Max(extents.Width,extents.Height)*1.44);
@@ -324,16 +324,16 @@ partial class Studio{
                 }
             }
         }
-        if(MultiInk&&drag==null){
+        if(LayerInks&&drag==null){
             foreach(var u in UnitsForCut())Put(new Path{Data=u.Shape,Fill=Paint(u.Ink),RenderTransform=new ScaleTransform(Sign*Zoom,Zoom)},origin.X,origin.Y);
         }else if(drag==null&&cutShape!=null&&!cutBounds.IsEmpty){
             var pos=ScreenPoint(Sign>0?cutBounds.TopLeft:cutBounds.TopRight);
             var scale=cutBounds.Width*Zoom/cutShape.Bounds.Width;
             Put(new Path{Data=cutShape,Fill=ink,RenderTransform=new ScaleTransform(scale,scale)},pos.X,pos.Y);
         }else{
-            foreach(var obj in objects.Values){
+            foreach(var obj in StackObjects()){
                 var g=obj.Geometry;
-                Put(new Path{Data=g,Fill=obj.Id>=0&&parts[obj.Id].Hole?Paint("#CE6546"):obj.Id>=0?Paint(parts[obj.Id].Ink??color):ink,Opacity=obj.Id==selected?.82:.48,RenderTransform=new ScaleTransform(Sign*Zoom,Zoom)},origin.X,origin.Y);
+                Put(new Path{Data=g,Fill=obj.Id>=0&&parts[obj.Id].Hole?Paint("#CE6546"):obj.Id>=0?Paint(parts[obj.Id].Ink??color):Paint(obj.Pose.Ink??color),Opacity=obj.Id==selected?.82:.48,RenderTransform=new ScaleTransform(Sign*Zoom,Zoom)},origin.X,origin.Y);
             }
         }
         if(free){

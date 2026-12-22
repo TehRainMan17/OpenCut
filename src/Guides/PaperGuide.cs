@@ -9,7 +9,7 @@ partial class Studio{
     void KitPreview(){
         int i=kitSheets.SelectedIndex-1;
         if(i>=layers.Count||layers.Count==0)return;
-        mock.Content=DisplayKit(layers,product,i);
+        mock.Content=PreviewPhoto>=0&&cutShape!=null?Thumbnail():DisplayKit(layers,product,i);
         var b=layers[Math.Max(0,i)].Cut.Bounds;
         double inch=Millimeters()/2540;
         info.Text=i<0?$"{layers.Count} sheets   •   {inch*b.Width:0.##} × {inch*b.Height/(Folded(product)?2:1):0.##} in finished":

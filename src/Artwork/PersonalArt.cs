@@ -10,7 +10,7 @@ partial class Studio{
     record VectorEntry(string Title,string Path);
     string artDirectory=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"OpenCut","My artwork");
     Piece? templateVector;
-    static bool Personal(string key)=>key.StartsWith("mine/",StringComparison.Ordinal);
+    static bool Personal(string key)=>CommunityVector(key)||key.StartsWith("mine/",StringComparison.Ordinal);
     void RegisterVector(string id,VectorEntry entry){
         string key="mine/"+id;
         var g=Geometry.Parse(entry.Path);
@@ -28,7 +28,7 @@ partial class Studio{
     }
     string StoreVector(string title,string path){
         if(string.IsNullOrWhiteSpace(title))throw new Exception("Give this vector a title first.");
-        if(drawings.Values.Any(d=>Personal(d.Key)&&string.Equals(d.Name,title,StringComparison.OrdinalIgnoreCase)))
+        if(drawings.Values.Any(d=>!CommunityVector(d.Key)&&Personal(d.Key)&&string.Equals(d.Name,title,StringComparison.OrdinalIgnoreCase)))
             throw new Exception("That title is already in My artwork. Choose a different title.");
         Directory.CreateDirectory(artDirectory);
         var id=Guid.NewGuid().ToString("N");var entry=new VectorEntry(title,path);
@@ -45,7 +45,7 @@ partial class Studio{
         editor.ShowDialog();
     }
     void CommitTrace(Piece item,int index=None){
-        if(!free){
+        if(!free&&index<0){
             templateVector=item;photoData=null;icon="";extra.Clear();selected=ArtId;
             if(index!=ArtId)artPose=new();
             traceTools.Visibility=Visibility.Collapsed;Refresh();return;

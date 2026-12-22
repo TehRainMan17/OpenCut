@@ -35,7 +35,10 @@ partial class Studio {
         lockBtn.Content=ids.Any(i=>parts[i].Locked)?"Unlock":"Lock";
         hideBtn.Content=ids.Any(i=>parts[i].Hidden)?"Show":"Hide";
         hideBtn.IsEnabled=lockBtn.IsEnabled=ids.Length>0;
-        raiseLayer.IsEnabled=lowerLayer.IsEnabled=layerColors.IsEnabled=offsetBtn.IsEnabled=can;
+        offsetBtn.IsEnabled=can;
+        layerColors.IsEnabled=can||selected<0&&objects.ContainsKey(selected);
+        raiseLayer.IsEnabled=stepForward.IsEnabled=CanOrder(true);
+        lowerLayer.IsEnabled=stepBackward.IsEnabled=CanOrder(false);
         alignMenu.IsEnabled=can&&ids.Length>1;combineMenu.IsEnabled=alignMenu.IsEnabled;
         labelPanel.IsEnabled=pieceTools.IsEnabled=can&&ids.Length==1;
         mats.IsEnabled=Inside();
@@ -47,15 +50,116 @@ partial class Studio {
         parts=parts.ToArray();foreach(int i in ids)parts[i]=edit(parts[i]);
         CommitBoard(s);
     }
-    void Reorder(bool front){
-        var ids=Picked().ToHashSet();
-        if(Blocked||ids.Count==0)return;
-        var order=Enumerable.Range(0,parts.Length).OrderBy(i=>ids.Contains(i)==front).ToArray();
-        parts=order.Select(i=>parts[i]).ToArray();
-        var next=Enumerable.Range(0,parts.Length).Where(i=>ids.Contains(order[i])).ToArray();
-        ListParts(next.Last());extra.UnionWith(next);Refresh();
+    int[] OrderSelection(){
+        var ids=Picked();
+        if(selected<0)return objects.ContainsKey(selected)?new[]{selected}:Array.Empty<int>();
+        return ids.Length==StackIds().Length?new[]{selected}:ids;
+    }
+    bool CanOrder(bool front){
+        var ids=OrderSelection().ToHashSet();
+        if(Blocked||ids.Count==0)return false;
+        var stack=StackIds();
+        return !(front?stack.TakeLast(ids.Count):stack.Take(ids.Count)).All(ids.Contains);
+    }
+    void Reorder(bool front,bool singleStep=false){
+        if(!CanOrder(front))return;
+        var ids=OrderSelection().ToHashSet();
+        var order=StackIds();
+        if(singleStep){
+            // Walk from the leading edge so each selected run moves together.
+            int delta=front?1:-1;
+            for(int i=front?order.Length-2:1;i>=0&&i<order.Length;i-=delta){
+                int j=i+delta;
+                if(ids.Contains(order[i])&&!ids.Contains(order[j]))
+                    (order[i],order[j])=(order[j],order[i]);
+            }
+        }else order=order.OrderBy(i=>ids.Contains(i)==front).ToArray();
+        if(order.Contains(ArtId))artPose=artPose with{Stack=Array.IndexOf(order,ArtId)};
+        if(order.Contains(TextId))textPose=textPose with{Stack=Array.IndexOf(order,TextId)};
+        var piecesOnly=order.Where(i=>i>=0).ToArray();
+        int primary=selected<0?selected:Array.IndexOf(piecesOnly,selected);
+        parts=piecesOnly.Select(i=>parts[i]).ToArray();
+        ListParts(Math.Max(-1,primary));
+        selected=primary;
+        extra.UnionWith(Enumerable.Range(0,parts.Length).Where(i=>ids.Contains(piecesOnly[i])));
+        Refresh();
+    }
+    readonly List<string> recentInks=new(){"#20594D","#222436","#B34F43","#965176","#436EB0","#BA8325"};
+    void ApplyInk(string hex){
+        if(Blocked||!objects.ContainsKey(selected))return;
+        if(selected==ArtId)artPose=artPose with{Ink=hex};
+        else if(selected==TextId)textPose=textPose with{Ink=hex};
+        else{
+            var ids=Picked();
+            parts=parts.ToArray();
+            // A grouped SVG still moves together, but the clicked path owns its ink.
+            if(parts[selected].Group!=0&&ids.Length==Members(selected).Length)ids=new[]{selected};
+            foreach(int i in ids)parts[i]=parts[i] with{Ink=hex};
+        }
+        Refresh();
+        recentInks.Remove(hex);
+        recentInks.Insert(0,hex);
+        if(recentInks.Count>6)recentInks.RemoveAt(6);
+        ShowSwatches();
+    }
+    void ShowSwatches(){
+        inkSwatches.Children.Clear();
+        foreach(string hex in recentInks){
+            var b=new Button{Width=24,Height=24,Margin=new Thickness(1),Padding=new Thickness(0),Background=Paint(hex),ToolTip="Layer color "+hex};
+            b.Click+=(_,_)=>ApplyInk(hex);
+            inkSwatches.Children.Add(b);
+        }
+    }
+    void PickInk(){
+        if(Blocked||!objects.ContainsKey(selected))return;
+        var current=(Color)ColorConverter.ConvertFromString((selected<0?objects[selected].Pose.Ink:parts[selected].Ink)??color);
+        using var dialog=new System.Windows.Forms.ColorDialog{
+            FullOpen=true,AnyColor=true,
+            Color=System.Drawing.Color.FromArgb(current.R,current.G,current.B)
+        };
+        if(dialog.ShowDialog()==System.Windows.Forms.DialogResult.OK){
+            var c=dialog.Color;
+            ApplyInk($"#{c.R:X2}{c.G:X2}{c.B:X2}");
+        }
+    }
+    void ShowLayerMenu(int id,MouseButtonEventArgs e){
+        if(id==None||drag!=null||navigation!=null)return;
+        e.Handled=true;
+        LayerOrderMenu(id).IsOpen=true;
+    }
+    ContextMenu LayerOrderMenu(int id){
+        if(!Picked().Contains(id)||Picked().Length==StackIds().Length)SelectObject(id);
+        var menu=new ContextMenu();
+        if(Blocked||StackIds().Length==1)
+            menu.Items.Add(new MenuItem{Header=Blocked?"Unlock or show the selection first":"Only one vector layer",IsEnabled=false});
+        void Add(string title,bool front,bool step){
+            bool enabled=CanOrder(front);
+            var item=new MenuItem{Header=title,IsEnabled=enabled};
+            item.Click+=(_,_)=>Reorder(front,step);
+            menu.Items.Add(item);
+        }
+        Add("Up one",true,true);
+        Add("Down one",false,true);
+        menu.Items.Add(new Separator());
+        Add("Send to front",true,false);
+        Add("Send to back",false,false);
+        return menu;
     }
     void InitWorkshop(){
+        board.MouseRightButtonUp+=(_,e)=>ShowLayerMenu(ObjectAt(e.GetPosition(board)),e);
+        layerList.PreviewMouseRightButtonUp+=(_,e)=>{
+            int id=selected;
+            if(e.OriginalSource is DependencyObject source &&
+               ItemsControl.ContainerFromElement(layerList,source) is ComboBoxItem row){
+                int index=layerList.ItemContainerGenerator.IndexFromContainer(row);
+                if(index<0||index>=layerIds.Length)return;
+                id=layerIds[index];
+                layerList.IsDropDownOpen=false;
+            }
+            ShowLayerMenu(id,e);
+        };
+        stepForward.Click+=(_,_)=>Reorder(true,true);
+        stepBackward.Click+=(_,_)=>Reorder(false,true);
         raiseLayer.Click+=(_,_)=>Reorder(true);lowerLayer.Click+=(_,_)=>Reorder(false);
         groupBtn.Click+=(_,_)=>{
             int g=Picked().Any(i=>parts[i].Group!=0)?0:parts.Max(p=>p.Group)+1;
@@ -63,10 +167,8 @@ partial class Studio {
         };
         lockBtn.Click+=(_,_)=>{bool v=!Picked().Any(i=>parts[i].Locked);ChangeLayers(p=>p with{Locked=v},true);};
         hideBtn.Click+=(_,_)=>{bool v=!Picked().Any(i=>parts[i].Hidden);ChangeLayers(p=>p with{Hidden=v},true);};
-        foreach(string hex in new[]{"#20594D","#222436","#B34F43","#965176","#436EB0","#BA8325","#E49056"}){
-            var b=new Button{Width=24,Height=24,Margin=new Thickness(1),Padding=new Thickness(0),Background=Paint(hex),ToolTip="Layer color "+hex};
-            b.Click+=(_,_)=>ChangeLayers(p=>p with{Ink=hex});layerColors.Children.Add(b);
-        }
+        pickInk.Click+=(_,_)=>Attempt(PickInk);
+        ShowSwatches();
         void Menu(ComboBox box,string[] names,Action<int> act){
             box.ItemsSource=names;box.SelectedIndex=0;
             box.SelectionChanged+=(_,_)=>{int n=box.SelectedIndex;if(n>0){box.SelectedIndex=0;Attempt(()=>act(n));}};
@@ -74,9 +176,10 @@ partial class Studio {
         Menu(alignMenu,new[]{"Align","Left","Center X","Right","Top","Center Y","Bottom","Space X","Space Y"},AlignLayers);
         Menu(combineMenu,new[]{"Combine","Weld","Intersect","Subtract","Slice"},CombineLayers);
         offsetBtn.Click+=(_,_)=>Attempt(()=>CombineLayers(5));
+        uploadVector.Click+=(_,_)=>importSvg.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
         importSvg.Click+=(_,_)=>Attempt(()=>{
             var dlg=new OpenFileDialog{Filter="SVG drawing|*.svg"};
-            if(dlg.ShowDialog(this)==true)ImportDrawing(dlg.FileName);
+            if(dlg.ShowDialog(this)==true)ImportDrawing(dlg.FileName,true);
         });
         mats.Click+=(_,_)=>Attempt(SaveMats);
     }

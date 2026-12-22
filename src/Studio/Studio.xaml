@@ -18,6 +18,7 @@
 <Border x:Name="artPanel" DockPanel.Dock="Left" Background="White" Padding="17" CornerRadius="18" Width="274">
 <DockPanel>
 <TextBlock DockPanel.Dock="Top" Style="{StaticResource head}" Text="Choose artwork"/>
+<Button DockPanel.Dock="Top" x:Name="uploadVector" Content="＋   Add SVG vector" Margin="0,8,0,0"/>
 <StackPanel x:Name="traceSection" DockPanel.Dock="Top"><Button DockPanel.Dock="Top" x:Name="photo" Content="＋   Trace a photo or sketch" Background="#FBE5D9" Margin="0,15,0,0"/>
 <Button x:Name="editTrace" Content="Edit trace" Margin="0,6,0,0" Visibility="Collapsed"/><StackPanel DockPanel.Dock="Top" x:Name="traceTools" Visibility="Collapsed">
 <TextBlock Text="Move to keep more or less detail" Margin="0,10,0,4"/><Slider x:Name="threshold" Minimum="1" Maximum="254" Value="150"/><ComboBox x:Name="smoothness" SelectedIndex="1" Margin="0,5"><ComboBoxItem>Fine detail</ComboBoxItem><ComboBoxItem>Smooth curves</ComboBoxItem><ComboBoxItem>Reduce noise</ComboBoxItem></ComboBox><Button x:Name="autoTrace" Content="Find contrast" Padding="6,3"/><CheckBox x:Name="isolate" Content="Remove plain background" Margin="0,5"/><CheckBox x:Name="invert" Content="Keep light areas instead"/></StackPanel>
@@ -40,17 +41,26 @@
 <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
 <TextBlock Style="{StaticResource head}" Text="Make it yours"/>
 <StackPanel x:Name="layerPanel">
+<TextBlock Text="Project format"/>
+<ComboBox x:Name="productChoice" ToolTip="Apply a project format and its standard width" Margin="0,0,0,8"/>
+<TextBlock Text="Preview background"/>
+<ComboBox x:Name="sceneChoice" MaxDropDownHeight="420" Margin="0,3,0,5"/>
+<Button x:Name="saveThumbnail" Content="Save thumbnail PNG" Margin="0,0,0,10"/>
 <DockPanel><Button DockPanel.Dock="Right" x:Name="addLabel" Content="＋ Text" Padding="9,5"/><Label Content="Layers"/></DockPanel>
 <WrapPanel x:Name="layerCommands"><WrapPanel.Resources><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Padding" Value="6,4"/><Setter Property="FontSize" Value="13"/><Setter Property="Margin" Value="2"/></Style></WrapPanel.Resources>
 <Button x:Name="importSvg" Content="Import SVG"/><Button ToolTip="Arrange visible shapes by color and save SVG sheets in a ZIP" x:Name="mats" Content="Save mats"/>
 <Button x:Name="raiseLayer" Content="Front" ToolTip="Bring selection to front"/><Button x:Name="lowerLayer" Content="Back" ToolTip="Send selection to back"/>
+<Button x:Name="stepForward" Content="Forward" ToolTip="Bring forward one layer"/><Button x:Name="stepBackward" Content="Backward" ToolTip="Send backward one layer"/>
 <Button Margin="2" x:Name="groupBtn" Content="Group"/><Button x:Name="lockBtn" Content="Lock"/><Button x:Name="hideBtn" Content="Hide"/>
 </WrapPanel>
 <TextBlock x:Name="selectionHint" FontSize="12" TextWrapping="Wrap" Foreground="#49635B"/>
 <ComboBox x:Name="layerList" Margin="0,4"/>
 <UniformGrid Columns="2"><ComboBox x:Name="alignMenu" Margin="0,3,2,5"/><ComboBox x:Name="combineMenu" Margin="2,3,0,5"/></UniformGrid>
 <DockPanel Margin="0,0,0,6"><Button DockPanel.Dock="Right" x:Name="offsetBtn" Content="Offset (mm)" Padding="6,4"/><TextBox x:Name="offsetValue" Text="2" Padding="4" ToolTip="Positive grows, negative shrinks"/></DockPanel>
-<WrapPanel x:Name="layerColors" Margin="0,0,0,5"/>
+<WrapPanel x:Name="layerColors" Margin="0,0,0,5">
+<Button x:Name="pickInk" Content="Color…" Padding="6,3" Margin="1" ToolTip="Choose a custom layer color"/>
+<WrapPanel x:Name="inkSwatches"/>
+</WrapPanel>
 <StackPanel x:Name="labelPanel"><TextBox x:Name="labelText" MaxLength="80" FontSize="17"/><ComboBox x:Name="labelFont" DisplayMemberPath="Name" MaxDropDownHeight="320" Margin="0,5"/></StackPanel>
 </StackPanel>
 <StackPanel x:Name="mainTextPanel"><Label Content="Your words"/><TextBox x:Name="words" MaxLength="80" FontSize="18"/>

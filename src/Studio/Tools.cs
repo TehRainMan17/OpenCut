@@ -20,7 +20,7 @@ partial class Studio{
     };
     void LoadTools(Design d){
         free=d.Blank;medium.SelectedIndex=Math.Clamp(d.Medium,0,2);bridges.IsChecked=d.Bridges;parts=d.Pieces??Array.Empty<Piece>();
-        freeTools.Visibility=free?Visibility.Visible:Visibility.Collapsed;
+        freeTools.Visibility=Visibility.Visible;
         if(free){
             tip.Text="Build one piece at a time. Use Keep this art to move a picture or words and add another.";
             projects.Visibility=Visibility.Collapsed;

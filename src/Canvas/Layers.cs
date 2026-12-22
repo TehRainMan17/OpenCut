@@ -42,11 +42,12 @@ partial class Studio{
         button.PreviewMouseLeftButtonDown+=(_,e)=>start=e.GetPosition(this);
         button.PreviewMouseLeftButtonUp+=(_,_)=>start=null;
         button.PreviewMouseMove+=(_,e)=>{
-            if(!free||start==null||e.LeftButton!=MouseButtonState.Pressed||
+            if(start==null||e.LeftButton!=MouseButtonState.Pressed||
                 (e.GetPosition(this)-start.Value).Length<6)return;
             start=null;e.Handled=true;
             button.ReleaseMouseCapture();
             if(expanded)Expand(false);
+            if(mock.IsVisible){ShowMock(false);UpdateLayout();DrawBoard();}
             DragDrop.DoDragDrop(button,new DataObject(ArtFormat,key),DragDropEffects.Copy);
         };
     }
@@ -65,10 +66,10 @@ partial class Studio{
         };
         board.AllowDrop=true;
         board.DragOver+=(_,e)=>{
-            e.Effects=free&&e.Data.GetDataPresent(ArtFormat)?DragDropEffects.Copy:DragDropEffects.None;e.Handled=true;
+            e.Effects=e.Data.GetDataPresent(ArtFormat)?DragDropEffects.Copy:DragDropEffects.None;e.Handled=true;
         };
         board.Drop+=(_,e)=>{
-            if(free&&e.Data.GetData(ArtFormat) is string key&&drawings.TryGetValue(key,out var d)){
+            if(e.Data.GetData(ArtFormat) is string key&&drawings.TryGetValue(key,out var d)){
                 InsertGraphic(key,d.Name,WorldPoint(e.GetPosition(board)));e.Handled=true;
             }
         };
@@ -106,7 +107,7 @@ partial class Studio{
         InsertLayer(new(name,g.GetFlattenedPathGeometry(.008,ToleranceType.Absolute).ToString(Inv),0,0,65,0,false,key),where);
     }
     void InsertLayer(Piece item,Point? where){
-        double physical=BoardScale;
+        double physical=product>=8?0:BoardScale;
         var mat=Material();
         double offset=(objects.Count%6)*8;
         var c=where??new Point(Math.Min(offset,mat.Width*.1),Math.Min(offset,mat.Height*.1));
@@ -120,16 +121,15 @@ partial class Studio{
         if(syncing||busy)return;
         syncing=true;
         try{
-            layerPanel.Visibility=matBar.Visibility=centerLayer.Visibility=free?Visibility.Visible:Visibility.Collapsed;
-            bool label=free&&selected>=0&&selected<parts.Length&&parts[selected].Label!=null;
+            matBar.Visibility=centerLayer.Visibility=free?Visibility.Visible:Visibility.Collapsed;
+            bool label=selected>=0&&selected<parts.Length&&parts[selected].Label!=null;
             labelPanel.Visibility=label?Visibility.Visible:Visibility.Collapsed;
             mainTextPanel.Visibility=bendPanel.Visibility=free&&(selected!=TextId||words.Text.Length==0)?Visibility.Collapsed:Visibility.Visible;
             placementPanel.Visibility=free&&!objects.ContainsKey(ArtId)?Visibility.Collapsed:Visibility.Visible;
-            pieceTools.Visibility=free&&selected>=0&&selected<parts.Length?Visibility.Visible:Visibility.Collapsed;
+            pieceTools.Visibility=selected>=0&&selected<parts.Length?Visibility.Visible:Visibility.Collapsed;
             stamp.Visibility=free&&sourceShape!=null?Visibility.Visible:Visibility.Collapsed;
             editTrace.Visibility=(selected==ArtId?templateVector?.Trace!=null:selected>=0&&selected<parts.Length&&parts[selected].Trace!=null)&&!Blocked&&Picked().Length<=1?Visibility.Visible:Visibility.Collapsed;
-            if(!free)return;
-            SyncWorkshop();layerIds=Enumerable.Range(0,parts.Length).Reverse().Concat(objects.Keys.Where(i=>i<0)).ToArray();
+            SyncWorkshop();layerIds=StackIds().Reverse().ToArray();
             layerList.ItemsSource=layerIds.Select(i=>i==ArtId?"Main artwork":i==TextId?"T   "+words.Text:
                 $"{LayerMark(i)}{i+1}   {(parts[i].Label!=null?"T   ":"")}{parts[i].Name}").ToArray();
             layerList.SelectedIndex=Array.IndexOf(layerIds,selected);

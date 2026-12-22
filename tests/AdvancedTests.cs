@@ -32,6 +32,17 @@ partial class Studio{
         }finally{File.Delete(file);}
         Check(Picked().Length==2&&Math.Abs(Millimeters()-90)<.01,"import "+Millimeters());
         Check(MatFiles().Count()==2,"material count");
+        void MoveFromMenu(int id,string command){
+            var hit=ObjectAt(ScreenPoint(CenterOf(objects[id].Geometry.Bounds)));
+            Check(hit==id,"right-click target");
+            var entry=LayerOrderMenu(hit).Items.OfType<MenuItem>().Single(m=>Equals(m.Header,command));
+            Check(entry.IsEnabled,command+" enabled for grouped SVG");
+            entry.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        }
+        MoveFromMenu(1,"Down one");
+        Check(parts[1].Ink=="#EE3300"&&Picked().Length==2,"lower inside SVG group");
+        MoveFromMenu(0,"Up one");
+        Check(parts[0].Ink=="#EE3300"&&Picked().Length==2,"raise inside SVG group");
         foreach(var sheet in MatFiles()){
             var b=Geometry.Parse(sheet.svg.Elements().Last().Attribute("d")!.Value).Bounds;
             Check(Math.Abs(b.Left-3)<.1&&Math.Abs(b.Width-50)<.1,"mat "+b);
@@ -57,6 +68,13 @@ partial class Studio{
         SelectObject(1);extra.Add(0);DrawBoard();Snapshot("workbench.png");
         NewBlank();UpdateLayout();
         foreach(double x in new[]{-70d,15d,70d})InsertGraphic("leaf","Leaf",new Point(x,0));
+        SelectObject(0);extra.Add(1);
+        var originalOrder=parts.ToArray();
+        Reorder(true,true);
+        Check(parts.SequenceEqual(new[]{originalOrder[2],originalOrder[0],originalOrder[1]})&&Picked().SequenceEqual(new[]{1,2}),"step selection forward");
+        Reorder(false,true);
+        Check(parts.SequenceEqual(originalOrder)&&Picked().SequenceEqual(new[]{0,1}),"step selection backward");
+        SelectObject(2);
         var before=svg!.ToString();
         var origin=ScreenPoint(new Point());
         BeginNavigation(origin,true);FinishNavigation(origin+new Vector(30,-22));

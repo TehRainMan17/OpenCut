@@ -8,6 +8,7 @@ using System.Windows;
 using System.Windows.Threading;
 
 partial class Studio {
+    static Shared LegacySummary(Design d)=>new(d.Words,d.Icon,d.Font,d.Millimeters,d.Layout,d.Size,d.Color,d.Mirror,d.Bend);
     void TestCommunity(){
         var testHost=new Uri("https://sessions.example.invalid");
         var page=CommunityPage(testHost);
@@ -30,19 +31,20 @@ partial class Studio {
         for(int i=0;i<recipes.Length;i++){
             projects.SelectedIndex=i;
             Preset();
-            var source=Shareable(Current());
+            var source=LegacySummary(Current());
             var copy=CommunityDesign(JsonSerializer.Deserialize<Shared>(JsonSerializer.Serialize(source,wire),wire)!);
             LoadDesign(copy);
-            if(Shareable(Current())!=source||preview.Data==null)throw new Exception("Community copy changed "+recipes[i].title);
+            if(LegacySummary(Current())!=source||preview.Data==null)throw new Exception("Community copy changed "+recipes[i].title);
         }
-        var example=Shareable(Current());
+        var example=LegacySummary(Current());
+        var prefab=ideas.First(i=>i.Design.Product==0).Design with{Words="Edited garden"};
+        LoadDesign(prefab);
+        var published=CheckedProject(JsonSerializer.Deserialize<Design>(JsonSerializer.Serialize(Current(),wire),wire)!);
+        if(published.Words!="Edited garden"||published.Icon!=prefab.Icon||published.Product!=0||
+           published.Edition!=prefab.Edition)throw new Exception("Edited prefab publication");
         foreach(var invalid in new[]{example with{Color="Red"},example with{Icon="../outside"},example with{Words=new string('a',81)},example with{Layout=3},example with{Millimeters=double.NaN}}){
             try{CommunityDesign(invalid);throw new Exception("Invalid shared design accepted");}
             catch(FormatException){}
-        }
-        foreach(var local in new[]{Current() with{Blank=true},Current() with{Image=new Photo(1,1,new byte[4])},Current() with{ArtPose=new Pose(1)},Current() with{Product=1}}){
-            try{Shareable(local);throw new Exception("Unsupported design accepted");}
-            catch(InvalidOperationException){}
         }
         projects.SelectedIndex=0;Preset();
     }
@@ -104,14 +106,14 @@ partial class Studio {
         if(session==null||!form.Children.OfType<Button>().Any(b=>Equals(b.Content,"Publish project")))throw new Exception("Sign-in lost share intent. "+status.Text);
         Click("Browse community projects");
         Console.WriteLine("Signup form validation and account creation passed");
-        projects.SelectedIndex=0;Preset();
+        LoadDesign(ideas.First(i=>i.Design.Product==0).Design with{Words="Edited garden",TextPose=new Pose(2)});
         Snapshot(System.IO.Path.Combine(AppContext.BaseDirectory,"empty-community.png"));
         EnterStudio();
         shareProject.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         if(!community.IsSelected||!form.Children.OfType<Button>().Any(b=>Equals(b.Content,"Publish project")))
             throw new Exception("Editor share action did not open submission form");
         Snapshot(System.IO.Path.Combine(AppContext.BaseDirectory,"submission.png"));
-        var design=Shareable(Current());
+        var design=Portable(Current());
         var publishFields=form.Children.OfType<TextBox>().ToArray();
         publishFields[0].Text="Desktop sample";
         publishFields[1].Text="Paper";
@@ -144,10 +146,41 @@ partial class Studio {
         var row=Call<Listing[]>("feed",new{before=0}).Single();
         if(!row.owned||row.title!="Updated title"||row.tags.Length!=2||form.Children.OfType<System.Windows.Controls.Primitives.UniformGrid>().Single().Children.Count!=1)
             throw new Exception("Updated project missing");
-        LoadDesign(CommunityDesign(row.design));
-        if(row.author!=credentials.name||Shareable(Current())!=design||preview.Data==null)throw new Exception("Project mismatch");
+        var downloaded=CheckedProject(Call<Design>("project",new{row.id}));
+        if(row.thumbnail?.Length!=49152||JsonSerializer.Serialize(downloaded)!=JsonSerializer.Serialize(design))throw new Exception("Incomplete project");
+        LoadDesign(downloaded);
+        if(row.author!=credentials.name||Current().Product!=0||Current().Words!="Edited garden"||preview.Data==null)throw new Exception("Project mismatch");
         Call<object>("delete-project",new{row.id});
         if(Call<Listing[]>("feed",new{before=0}).Length!=0)throw new Exception("Deleted project still listed");
+        var photo=new Photo(128,128,new byte[128*128*4]);
+        var trace=new TraceSource(photo,120,false,false,1,new[]{new TraceStroke(false,4,new[]{new Point(1,2)})});
+        var layer=new Piece("Imported","M0,0 L10,0 10,10 Z",0,0,40,0,false,Trace:trace);
+        var layered=design with{Product=-1,Edition=0,Blank=true,Icon="",Words="",Pieces=new[]{layer,layer with{X=50,Hidden=true}},BackgroundId=1};
+        layered=Portable(layered);
+        LoadDesign(layered);
+        var receipt=Call<Receipt>("publish-project",new{title="Layered",project=layered,thumbnail=ProjectThumbnail(layered),tags=Array.Empty<string>()});
+        var restored=CheckedProject(Call<Design>("project",new{receipt.id}));
+        if(JsonSerializer.Serialize(restored)!=JsonSerializer.Serialize(layered))throw new Exception("Layer or trace changed");
+        LoadDesign(restored);
+        if(parts.Length!=2||cutShape==null)throw new Exception("Missing layered artwork");
+        Call<object>("delete-project",new{receipt.id});
+        try{Call<Design>("project",new{receipt.id});throw new Exception("Deleted document accessible");}
+        catch(HttpRequestException e)when(e.StatusCode==HttpStatusCode.NotFound){}
+        var sample=Environment.GetEnvironmentVariable("OPENCUT_TEST_HISTORY");
+        var art=sample==null?design with{Icon="clip/236767",Product=19}:
+            JsonSerializer.Deserialize<Design[]>(System.IO.File.ReadAllText(sample))![^1];
+        LoadDesign(art);
+        var artwork=Portable(Current());
+        var bounds=cutShape!.Bounds;
+        var saved=Call<Receipt>("publish-project",new{title="Catalog art",project=artwork,thumbnail=ProjectThumbnail(artwork),tags=Array.Empty<string>()});
+        var reopened=CheckedProject(Call<Design>("project",new{saved.id}));
+        if(JsonSerializer.Serialize(artwork)!=JsonSerializer.Serialize(reopened))throw new Exception("Catalog artwork changed");
+        if(reopened.Assets?.Art.ContainsKey(reopened.Icon)!=true)throw new Exception("Missing embedded illustration");
+        var isolated="unavailable/on/recipient";
+        reopened.Assets.Art[isolated]=reopened.Assets.Art[reopened.Icon];
+        LoadDesign(reopened with{Icon=isolated});
+        if(cutShape==null||Math.Abs(bounds.Width-cutShape.Bounds.Width)>.001||Math.Abs(bounds.Height-cutShape.Bounds.Height)>.001)throw new Exception($"Missing or changed embedded art {bounds} vs {cutShape?.Bounds}");
+        Console.WriteLine("Catalog artwork round trip passed");
         Call<object>("logout",new{});
         try{Call<Listing[]>("feed",new{before=0});throw new Exception("Session still active");}
         catch(HttpRequestException e)when(e.StatusCode==HttpStatusCode.Unauthorized){}

@@ -10,15 +10,24 @@ using Microsoft.Win32;
 
 partial class Studio{
     record CutUnit(string Ink,Geometry Shape,int Group);
-    bool MultiInk=>free&&finish.SelectedIndex<=1&&parts.Any(p=>!p.Hidden&&p.Ink!=null);
+    bool LayerInks=>finish.SelectedIndex<=1&&(parts.Any(p=>!p.Hidden&&p.Ink!=null)||objects.Values.Any(o=>o.Id<0&&o.Pose.Ink!=null));
+    bool MultiInk=>product<8&&LayerInks;
+    int[] StackIds(){
+        var list=Enumerable.Range(0,parts.Length).ToList();
+        var sources=objects.Values.Where(o=>o.Id<0).Select((o,i)=>(o.Id,index:o.Pose.Stack??i));
+        foreach(var source in sources.OrderBy(s=>s.index))
+            list.Insert(Math.Clamp(source.index,0,list.Count),source.Id);
+        return list.ToArray();
+    }
+    IEnumerable<BoardItem> StackObjects()=>StackIds().Where(objects.ContainsKey).Select(i=>objects[i]);
     IEnumerable<CutUnit> UnitsForCut(){
         var holes=objects.Values.Where(o=>o.Id>=0&&parts[o.Id].Hole).ToArray();
-        foreach(var o in objects.Values){
+        foreach(var o in StackObjects()){
             Piece? p=o.Id>=0?parts[o.Id]:null;
             if(p?.Hole==true)continue;
             var g=o.Geometry;
             foreach(var hole in holes)if(g.Bounds.IntersectsWith(hole.Geometry.Bounds))g=Minus(g,hole.Geometry);
-            if(!g.Bounds.IsEmpty)yield return new(p?.Ink??color,g,p?.Group??0);
+            if(!g.Bounds.IsEmpty)yield return new(p?.Ink??o.Pose.Ink??color,g,p?.Group??0);
         }
     }
     static PathGeometry MapCut(Geometry g,double s,double x,double y,bool flip=false){
