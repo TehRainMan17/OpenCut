@@ -413,6 +413,15 @@ partial class Studio {
                             }
                         },false,card);
                         if(row.owned)ActionButton("Edit or delete",()=>Manage(row),false,card);
+                        else ActionButton("Report",async ()=>{
+                            var reason=Microsoft.VisualBasic.Interaction.InputBox(
+                                "Describe the issue, such as copied artwork or spam. Include the original source if available. Avoid personal details. Maximum 500 characters.",
+                                "Report project "+row.id).Trim();
+                            if(reason.Length==0){status.Text="";return;}
+                            if(reason.Length>500){status.Text="Please limit the report to 500 characters.";return;}
+                            await Send<object>("report",new{row.id,reason});
+                            status.Text="Report received for review.";
+                        },false,card);
                         gallery.Children.Add(tile);
                 }
                 next=rows.LastOrDefault()?.id??0;
